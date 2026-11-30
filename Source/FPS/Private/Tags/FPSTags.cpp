@@ -1,4 +1,4 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 #include "Tags/FPSTags.h"
 
@@ -39,4 +39,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cooldown_Dash,       "Cooldown.Dash",       "Dash cooldown");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cooldown_Heal,       "Cooldown.Heal",       "Heal cooldown");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cooldown_SpawnBlock, "Cooldown.SpawnBlock", "Spawn block cooldown");
+
+	// ------------------------------------------------------------------ GameplayCue
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Fire_ThirdPerson, "GameplayCue.Fire.ThirdPerson", "Third person fire montage on all clients");
 }

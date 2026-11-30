@@ -64,6 +64,9 @@ protected:
 	
 	AWeapon* ResolveWeapon(const FGameplayAbilityActorInfo* ActorInfo) const;
 	UWeaponData* ResolveWeaponData(const FGameplayAbilityActorInfo* ActorInfo) const;
+	
+	void PlayFirstPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo);
+	void PlayThirdPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo);
 };
 
 

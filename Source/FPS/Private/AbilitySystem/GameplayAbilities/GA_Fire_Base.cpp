@@ -3,12 +3,11 @@
 
 #include "AbilitySystem/GameplayAbilities/GA_Fire_Base.h"
 
-#include "KismetTraceUtils.h"
-#include "Abilities/GameplayAbilityTargetActor_SingleLineTrace.h"
-#include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "AbilitySystemComponent.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Abilities/Tasks/AbilityTask_WaitInputRelease.h"
 #include "Component/Combat.h"
+#include "Interface/PlayerInterface.h"
 #include "Tags/FPSTags.h"
 #include "Weapon/Weapon.h"
 
@@ -112,10 +111,10 @@ void UGA_Fire_Base::OnInputReleased(float TimeHeld)
 }
 
 void UGA_Fire_Base::EndAbility(const FGameplayAbilitySpecHandle Handle, 
-		const FGameplayAbilityActorInfo* ActorInfo, 
-		const FGameplayAbilityActivationInfo ActivationInfo,
-		bool bReplicateEndAbility,
-		bool bWasCancelled)
+                               const FGameplayAbilityActorInfo* ActorInfo, 
+                               const FGameplayAbilityActivationInfo ActivationInfo,
+                               bool bReplicateEndAbility,
+                               bool bWasCancelled)
 {
 	Super::EndAbility(
 		Handle, 
@@ -133,21 +132,51 @@ void UGA_Fire_Base::FireOnce()
 	// CommitAbilityCost()
 	// CommitAbility 会附带 ApplyCooldown
 	
-	
 	// ② 
-	// PlayMontageAndWait
-	
-	
-	// ③ 
 	// 先做服务器自算，后面再改成TargetData
 	// HasAuthority：服务器校验 + SpawnActor(子弹) + 把伤害Spec交给子弹
+	PlayFirstPersonPresentationLayer(CurrentActorInfo);
+	PlayThirdPersonPresentationLayer(CurrentActorInfo);
+	
 	if (!HasAuthority(&CurrentActivationInfo))
 	{
 		return;
 	}
 	
 	FHitResult OutHit;
-	CurrentWeapon->WeaponTrace(OutHit);
+	if (CurrentWeapon)
+	{
+		CurrentWeapon->WeaponTrace(OutHit);
+	}
+}
+
+// LocalFireWeapon
+void UGA_Fire_Base::PlayFirstPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo)
+{
+	if (!IsValid(CurrentWeaponData)) { return; }
+	UAnimMontage* FirstPersonMontage = CurrentWeaponData->FirstPersonMontages.FireMontage;
+	USkeletalMeshComponent* FirstPersonMesh = IPlayerInterface::Execute_GetFirstPersonArms(ActorInfo->AvatarActor.Get());
+
+	if (IsValid(FirstPersonMesh))
+	{
+		FirstPersonMesh->GetAnimInstance()->Montage_Play(FirstPersonMontage);
+	}
+}
+
+void UGA_Fire_Base::PlayThirdPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo)
+{
+	/* 第三人称表现走 GameplayCue 而不是能力任务：
+	 * 能力只在 拥有者客户端+服务器 执行，模拟代理上看不到；
+	 * Cue 是 ASC 层面的复制事件，服务器执行后 NetMulticast 广播给所有模拟代理。
+	 * 这里在预测窗口内调用：拥有者客户端本地立即执行，
+	 * 服务器那一份广播带 prediction key，拥有者端自动去重，不会播两遍。
+	 * 实际播放逻辑（蒙太奇/音效/特效）全在 GC_Fire_ThirdPerson::OnExecute。 */
+	if (!ActorInfo) { return; }
+
+	if (UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get())
+	{
+		ASC->ExecuteGameplayCue(FPSTags::GameplayCue_Fire_ThirdPerson.GetTag());
+	}
 }
 
 void UGA_Fire_Base::StartFire()
@@ -195,3 +224,5 @@ UWeaponData* UGA_Fire_Base::ResolveWeaponData(const FGameplayAbilityActorInfo* A
 	const AWeapon* Weapon = ResolveWeapon(ActorInfo);
 	return Weapon ? Weapon->WeaponData : nullptr;
 }
+
+

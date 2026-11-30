@@ -10,7 +10,6 @@
 #include "Enums/TurnInPlaceEnum.h"
 #include "GameFramework/Character.h"
 #include "Interface/PlayerInterface.h"
-#include "Weapon/Weapon.h"
 #include "GASCharacter.generated.h"
 
 class UCameraComponent;
