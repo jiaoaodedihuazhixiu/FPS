@@ -12,6 +12,7 @@
 
 | 版本 | 日期 | 摘要 | 说明文件 |
 | --- | --- | --- | --- |
+| `FPS-v0.2.5` | 2026.12.01 | 双端射线检测（本地预测 + 服务器双路径）；表现层基本补全：枪口特效 / 音效 / 命中特效 / 武器 FireMontage 走蓝图 FireEffect，角色 FP / TP 蒙太奇走 C++（TP 入 GameplayCue）；已知问题：FP / TP 弹道起点不匹配待下版本处理；下一步全自动与蒙太奇调整，之后进 v0.3.x 攻能力与属性 | [FPS-v0.2.5](Docs/Changelog/FPS-v0.2.5.md) |
 | `FPS-v0.2.4` | 2026.11.28 | 动画基本完成：Aim Offset / 原地转身 / FABRIK 持枪 IK / 瞄准 FOV；新增 Enums 文件夹与 ETurnInPlaceEnum；原地转身存在 bug（非项目重点，不修复）；下一步添加蒙太奇、完善 GA_Fire_Base（cooldown、全自动模式） | [FPS-v0.2.4](Docs/Changelog/FPS-v0.2.4.md) |
 | `FPS-v0.2.3` | 2026.11.26 | GA_Aim_Base 完成 Activate/End（按住瞄准、松开结束，本地预测）；Combat 新增复制变量 bIsAiming 辅助 ABP Blend Poses by Bool；新增第一人称瞄准动画；下一步补瞄准视野（FOV）与瞄准偏移（Aim Offset） | [FPS-v0.2.3](Docs/Changelog/FPS-v0.2.3.md) |
 | `FPS-v0.2.2` | 2026.11.25 | GA_Fire_Base 与 Weapon 完成射线检测（球形扫描 + ECC_Weapon 通道）；GameplayTag 迁移为 C++ native tag（FPSTags）；新增 GA_Aim_Base / GA_Dash_Base 骨架；下一步补动画与 PlayMontageAndWait | [FPS-v0.2.2](Docs/Changelog/FPS-v0.2.2.md) |

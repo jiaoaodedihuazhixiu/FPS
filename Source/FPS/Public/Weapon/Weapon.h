@@ -1,4 +1,4 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 #pragma once
 
@@ -30,6 +30,16 @@ public:
 	
 	void AttachToOwingPawn();
 	void WeaponTrace(FHitResult& OutHit);
+	
+	/* 武器播放特效等表现层
+	 * 这么做是因为资产包里的表现层资产是蓝图资产
+	 */
+	UFUNCTION(BlueprintImplementableEvent)
+	void FireEffect(
+		const FVector& ImpactPoint, 
+		const FVector& ImpactNormal,
+		EPhysicalSurface ImpactSurfaceType,
+		bool bIsFirstPerson);
 
 protected:
 	// Called when the game starts or when spawned

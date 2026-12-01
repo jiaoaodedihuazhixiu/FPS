@@ -133,50 +133,72 @@ void UGA_Fire_Base::FireOnce()
 	// CommitAbility 会附带 ApplyCooldown
 	
 	// ② 
-	// 先做服务器自算，后面再改成TargetData
+	// 先只做服务器打射线，再做两端各打一次射线，后面再改成TargetData传起点
 	// HasAuthority：服务器校验 + SpawnActor(子弹) + 把伤害Spec交给子弹
-	PlayFirstPersonPresentationLayer(CurrentActorInfo);
-	PlayThirdPersonPresentationLayer(CurrentActorInfo);
-	
-	if (!HasAuthority(&CurrentActivationInfo))
+	// 为减轻服务器压力，需要本地打一条射线来完成表现
+	if (!IsValid(CurrentWeapon)) { return; }
+
+	const bool bAuthority         = HasAuthority(&CurrentActivationInfo);
+	const bool bLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
+
+	// 只在本机客户端跑
+	if (bLocallyControlled)
 	{
-		return;
+		UAnimMontage* FireMontage = CurrentWeaponData ? CurrentWeaponData->FirstPersonMontages.FireMontage: nullptr;
+		USkeletalMeshComponent* FP_Mesh = IPlayerInterface::Execute_GetFirstPersonArms(CurrentActorInfo->AvatarActor.Get());
+		if (IsValid(FireMontage) && IsValid(FP_Mesh))
+		{
+			FP_Mesh->GetAnimInstance()->Montage_Play(FireMontage);
+		}
 	}
 	
-	FHitResult OutHit;
-	if (CurrentWeapon)
+	if (!bAuthority && bLocallyControlled)
 	{
-		CurrentWeapon->WeaponTrace(OutHit);
+		FHitResult PredictedHit;
+		CurrentWeapon->WeaponTrace(PredictedHit);
+		PlayFirstPersonPresentationLayer(PredictedHit);
 	}
+	
+	// 服务器端
+	if (!bAuthority) { return; }
+
+	FHitResult ServerHit;
+	CurrentWeapon->WeaponTrace(ServerHit);
+	PlayThirdPersonPresentationLayer(ServerHit);
 }
 
-// LocalFireWeapon
-void UGA_Fire_Base::PlayFirstPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo)
+EPhysicalSurface UGA_Fire_Base::GetImpactSurfaceType(const FHitResult& Hit)
 {
-	if (!IsValid(CurrentWeaponData)) { return; }
-	UAnimMontage* FirstPersonMontage = CurrentWeaponData->FirstPersonMontages.FireMontage;
-	USkeletalMeshComponent* FirstPersonMesh = IPlayerInterface::Execute_GetFirstPersonArms(ActorInfo->AvatarActor.Get());
-
-	if (IsValid(FirstPersonMesh))
-	{
-		FirstPersonMesh->GetAnimInstance()->Montage_Play(FirstPersonMontage);
-	}
+	return Hit.PhysMaterial.IsValid() ? Hit.PhysMaterial->SurfaceType.GetValue() : SurfaceType_Default;
 }
 
-void UGA_Fire_Base::PlayThirdPersonPresentationLayer(const FGameplayAbilityActorInfo* ActorInfo)
+void UGA_Fire_Base::PlayFirstPersonPresentationLayer(const FHitResult& Hit)
 {
-	/* 第三人称表现走 GameplayCue 而不是能力任务：
-	 * 能力只在 拥有者客户端+服务器 执行，模拟代理上看不到；
-	 * Cue 是 ASC 层面的复制事件，服务器执行后 NetMulticast 广播给所有模拟代理。
-	 * 这里在预测窗口内调用：拥有者客户端本地立即执行，
-	 * 服务器那一份广播带 prediction key，拥有者端自动去重，不会播两遍。
-	 * 实际播放逻辑（蒙太奇/音效/特效）全在 GC_Fire_ThirdPerson::OnExecute。 */
-	if (!ActorInfo) { return; }
+	CurrentWeapon->FireEffect(Hit.ImpactPoint, Hit.ImpactNormal, GetImpactSurfaceType(Hit), true);
+}
 
-	if (UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get())
+void UGA_Fire_Base::PlayThirdPersonPresentationLayer(const FHitResult& Hit)
+{
+	UAbilitySystemComponent* ASC = CurrentActorInfo ? CurrentActorInfo->AbilitySystemComponent.Get() : nullptr;
+	if (!ASC) { return; }
+	
+	FGameplayCueParameters Params;
+
+	// Instigator = OwnerActor(PlayerState)，EffectCauser = AvatarActor(角色)
+	ASC->InitDefaultGameplayCueParameters(Params);
+
+	// ① 命中点 ② 命中法线：这两个是引擎给 cue 留的正规槽位
+	Params.Location = FVector_NetQuantize10(Hit.ImpactPoint);
+	Params.Normal   = FVector_NetQuantizeNormal(Hit.ImpactNormal);
+	Params.RawMagnitude = static_cast<float>(GetImpactSurfaceType(Hit));
+
+	Params.AbilityLevel = GetAbilityLevel();
+	if (IsValid(CurrentWeapon))
 	{
-		ASC->ExecuteGameplayCue(FPSTags::GameplayCue_Fire_ThirdPerson.GetTag());
+		Params.EffectCauser = CurrentWeapon;   // 覆盖掉默认的 AvatarActor
 	}
+
+	ASC->ExecuteGameplayCue(FPSTags::GameplayCue_Fire_ThirdPerson.GetTag(), Params);
 }
 
 void UGA_Fire_Base::StartFire()
@@ -224,5 +246,7 @@ UWeaponData* UGA_Fire_Base::ResolveWeaponData(const FGameplayAbilityActorInfo* A
 	const AWeapon* Weapon = ResolveWeapon(ActorInfo);
 	return Weapon ? Weapon->WeaponData : nullptr;
 }
+
+
 
 

@@ -62,6 +62,11 @@ void AGASCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (!IsLocallyControlled())
+	{
+		AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	}
+	
 	FirstPersonCamera->SetFieldOfView(DefaultFieldOfView);
 	StartingAimRotation = FRotator(0.f, GetBaseAimRotation().Yaw, 0.f);
 }

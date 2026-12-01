@@ -32,12 +32,5 @@ public:
 protected:
 	virtual bool OnExecute_Implementation(AActor* Target, const FGameplayCueParameters& Parameters) const override;
 
-	/* PlayMontage */
-	void PlayThirdPersonMontage(AActor* Target, const UWeaponData* WeaponData) const;
 
-	/* PlaySound */
-	void PlayFireSound(AActor* Target, const AWeapon* Weapon, const UWeaponData* WeaponData) const;
-
-	/* PlayVFX */
-	void PlayMuzzleFlash(const AWeapon* Weapon, const UWeaponData* WeaponData) const;
 };

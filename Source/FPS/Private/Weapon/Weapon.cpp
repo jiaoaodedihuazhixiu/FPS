@@ -111,17 +111,22 @@ void AWeapon::WeaponTrace(FHitResult& OutHit)
 			QueryParams,
 			ResponseParams);
 		
-		DrawDebugSphereTraceSingle(
-			GetWorld(),
-			Start,
-			End,
-			WeaponData->TraceRadius,
-			EDrawDebugTrace::ForDuration,
-			bHit,
-			OutHit,
-			FColor::Green,
-			FColor::Red,
-			5.f);
+		if (!bHit)
+		{
+			OutHit.ImpactPoint = End;
+		}
+		
+		// DrawDebugSphereTraceSingle(
+		// 	GetWorld(),
+		// 	Start,
+		// 	End,
+		// 	WeaponData->TraceRadius,
+		// 	EDrawDebugTrace::ForDuration,
+		// 	bHit,
+		// 	OutHit,
+		// 	FColor::Green,
+		// 	FColor::Red,
+		// 	5.f);
 	}
 }
 

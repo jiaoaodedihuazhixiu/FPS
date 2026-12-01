@@ -27,84 +27,38 @@ UGC_Fire_ThirdPerson::UGC_Fire_ThirdPerson()
 
 bool UGC_Fire_ThirdPerson::OnExecute_Implementation(AActor* Target, const FGameplayCueParameters& Parameters) const
 {
-	if (!IsValid(Target))
+	if (!IsValid(Target)) { return false; }
+
+	const FVector       ImpactPoint  = Parameters.Location;   // FVector_NetQuantize10 是 FVector 子类
+	const FVector       ImpactNormal = Parameters.Normal;
+	const EPhysicalSurface SurfaceType =
+		static_cast<EPhysicalSurface>(FMath::RoundToInt(Parameters.RawMagnitude));
+
+	// 原来这里没判空：Cast 失败后下一行直接解引用，会崩
+	AWeapon* Weapon = Cast<AWeapon>(Parameters.EffectCauser.Get());
+	if (!IsValid(Weapon)) { return false; }
+	
+	UAnimMontage* FireMontage = Weapon ? Weapon->WeaponData->ThirdPersonMontages.FireMontage : nullptr;
+	USkeletalMeshComponent* TP_Mesh = IPlayerInterface::Execute_GetThirdPersonMesh(Weapon->GetOwner());
+	if (IsValid(FireMontage) && IsValid(TP_Mesh))
 	{
-		return false;
+		TP_Mesh->GetAnimInstance()->Montage_Play(FireMontage);
 	}
 
-	/* 与 GA_Fire_Base::ResolveWeapon 同一条解析路径：Target(角色) → Combat 组件 → 当前武器 → 武器数据 */
-	const UCombat* Combat = Target->FindComponentByClass<UCombat>();
-	const AWeapon* Weapon = Combat ? Combat->GetCurrentWeapon() : nullptr;
-	const UWeaponData* WeaponData = IsValid(Weapon) ? Weapon->WeaponData : nullptr;
+	/*
+	 * 选哪个网格体必须由"执行端本机"决定，不能用调用方传死的标志。
+	 * cue 是 multicast，每台机器本地执行一次，各自该用自己视角的 mesh：
+	 *   - 本机控制的角色（含 listen server 主机自己）：FP mesh 正在渲染，姿势最新；
+	 *   - 其他客户端看这个角色：FP arms 是 bOnlyOwnerSee 不渲染，
+	 *     武器 FP mesh 是 OnlyTickPoseWhenRendered，姿势冻结，socket 读出来是歪的。
+	 * 服务器路径原来恒传 false，主机自己开火时会选到隐藏+冻结的 3P mesh，
+	 * 起点看起来就像从第一人称网格体附近歪出来的。
+	 */
+	const APawn* OwningPawn = Weapon->GetInstigator();
+	const bool bFirstPerson = IsValid(OwningPawn) && OwningPawn->IsLocallyControlled();
+	
+	Weapon->FireEffect(ImpactPoint, ImpactNormal, SurfaceType, bFirstPerson);
 
-	PlayThirdPersonMontage(Target, WeaponData);
-	PlayFireSound(Target, Weapon, WeaponData);
-	PlayMuzzleFlash(Weapon, WeaponData);
-
-	return Super::OnExecute_Implementation(Target, Parameters);
+	return Super::OnExecute_Implementation(Target, Parameters);   // 会触发 BP 的 OnBurst
 }
 
-void UGC_Fire_ThirdPerson::PlayThirdPersonMontage(AActor* Target, const UWeaponData* WeaponData) const
-{
-	if (!IsValid(WeaponData) || !Target->Implements<UPlayerInterface>())
-	{
-		return;
-	}
-
-	USkeletalMeshComponent* ThirdPersonMesh = IPlayerInterface::Execute_GetThirdPersonMesh(Target);
-	UAnimMontage* FireMontage = WeaponData->ThirdPersonMontages.FireMontage;
-
-	if (!IsValid(ThirdPersonMesh) || !IsValid(FireMontage))
-	{
-		return;
-	}
-
-	if (UAnimInstance* AnimInstance = ThirdPersonMesh->GetAnimInstance())
-	{
-		AnimInstance->Montage_Play(FireMontage);
-	}
-}
-
-void UGC_Fire_ThirdPerson::PlayFireSound(AActor* Target, const AWeapon* Weapon, const UWeaponData* WeaponData) const
-{
-	if (!IsValid(WeaponData) || !IsValid(WeaponData->FireSound))
-	{
-		return;
-	}
-
-	/* 优先枪口位置，拿不到武器就退到角色位置。
-	 * 注意：拥有者客户端也会走到这里。目前第一人称链路没有自己的开火音效，
-	 * 所以全员播这一个是对的；将来 FP 侧自己播音效后，
-	 * 这里要加 Cast<APawn>(Target)->IsLocallyControlled() 判断，避免双声道。 */
-	FVector Location = Target->GetActorLocation();
-	if (IsValid(Weapon) && IsValid(Weapon->GetThirdPersonMesh()))
-	{
-		Location = Weapon->GetThirdPersonMesh()->GetSocketLocation(WeaponData->MuzzleSocketName);
-	}
-
-	UGameplayStatics::PlaySoundAtLocation(Target, WeaponData->FireSound, Location);
-}
-
-void UGC_Fire_ThirdPerson::PlayMuzzleFlash(const AWeapon* Weapon, const UWeaponData* WeaponData) const
-{
-	if (!IsValid(WeaponData) || !IsValid(WeaponData->MuzzleFlash) || !IsValid(Weapon))
-	{
-		return;
-	}
-
-	USkeletalMeshComponent* WeaponMesh = Weapon->GetThirdPersonMesh();
-	if (!IsValid(WeaponMesh))
-	{
-		return;
-	}
-
-	// 挂在武器 TP 网格的枪口上，跟随武器动画；拥有者端武器网格不渲染，特效自然不可见
-	UNiagaraFunctionLibrary::SpawnSystemAttached(
-		WeaponData->MuzzleFlash,
-		WeaponMesh,
-		WeaponData->MuzzleSocketName,
-		FVector::ZeroVector,
-		FRotator::ZeroRotator,
-		EAttachLocation::SnapToTarget,
-		/*bAutoDestroy=*/true);
-}

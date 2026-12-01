@@ -2,15 +2,14 @@
 
 基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：FPS-v0.2.4（2026.11.28）
+## 当前版本：FPS-v0.2.5（2026.12.01）
 
-本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.4.md](Docs/Changelog/FPS-v0.2.4.md)）：
+本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.5.md](Docs/Changelog/FPS-v0.2.5.md)）：
 
-1. **动画基本完成**：第三人称 `ABP_ThirdPerson` 落地站立 / 下蹲状态机、Aim Offset（`AO_Yaw` 驱动上半身）、原地转身状态（`TurningStatus` 驱动）与右手 FABRIK 持枪 IK（启用 AnimationWarping 插件）；
-2. **新增 Enums 文件夹**：`Source/FPS/Public/Enums` 与 `Source/FPS/Private/Enums`，首个成员 `ETurnInPlaceEnum`（Left / Right / NoTurning），供 C++ 与动画蓝图共享；
-3. **瞄准 FOV 缩放**：新增 `CF_Aim_FOV` 曲线与 `OnAim` 蓝图事件，瞄准时按 `WeaponData.AimFOV` 收紧视野；顺带修复 `OnRep_bIsAiming` 笔误；
-4. **已知问题**：原地转身存在 bug —— 一转向就全身整体跟随，做不到上半身先转、下半身延迟跟随；已定位原因（`bUseControllerRotationYaw` + 朝向扭曲作用于全身姿势），但这不是项目重点，不打算修复；
-5. **下一步目标**：添加蒙太奇（Montage）并完善 `GA_Fire_Base`；尝试为 `GA_Fire_Base` 添加 cooldown（冷却）与全自动模式。
+1. **双端射线检测**：从只有服务器端射线改为双端射线 —— 客户端本地预测射线 + `PlayFirstPersonPresentationLayer`、服务器射线 + `PlayThirdPersonPresentationLayer` 两条路径；
+2. **表现层基本补全**：枪口特效、音效、命中特效、蒙太奇。前三者和武器的 FireMontage 在蓝图 `FireEffect` 中实现，挂载资产包里的蓝图资产；角色的第一、第三人称蒙太奇在 C++ 中实现 —— 第一人称蒙太奇本地播放，第三人称蒙太奇放入 GameplayCue；
+3. **下一步目标**：实现全自动开火与全自动下对应蒙太奇的调整。完成该功能后进入 v0.3.x，该版本主要针对能力与属性；
+4. **已知问题**：原地转身不修复，以后不再提及；第一人称与第三人称的弹道不匹配（起点不同），打算下个版本处理。
 
 ## 分支说明
 

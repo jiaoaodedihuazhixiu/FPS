@@ -11,7 +11,7 @@ public class FPS : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
-			"GameplayAbilities", "GameplayTags", "GameplayTasks", "Niagara"
+			"GameplayAbilities", "GameplayTags", "GameplayTasks", "Niagara","PhysicsCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
