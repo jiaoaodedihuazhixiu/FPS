@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "InputAction.h"
+#include "AbilitySystem/GameplayAbilities/GA_Base.h"
 #include "Component/Combat.h"
 #include "Enums/TurnInPlaceEnum.h"
 #include "GameFramework/Character.h"
@@ -75,6 +76,18 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "FPS|TurnInPlace")
 	ETurnInPlaceEnum TurningStatus = ETurnInPlaceEnum::NoTurning;
 	
+	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
+	TArray<TSubclassOf<UGA_Base>>& GetCurrentAbilities();
+	
+	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
+	TArray<TSubclassOf<UGA_Base>>& GetStartAbilities();
+	
+	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
+	void GetAbilities();
+	
+	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
+	void GrantAbilities();
+	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
 	EGameplayEffectReplicationMode ASCReplicationMode = EGameplayEffectReplicationMode::Mixed;
@@ -99,6 +112,12 @@ private:
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_Aim;
 	
+	UPROPERTY(Transient)
+	TArray<TSubclassOf<UGA_Base>> CurrentAbilities;
+	
+	UPROPERTY(EditAnywhere, Category = "FPS|Abilities")
+	TArray<TSubclassOf<UGA_Base>> StartAbilities;
+	
 	/*  Functions  */
 	void Input_CycleWeapon();
 	void Input_Aim_Pressed();
@@ -109,4 +128,5 @@ private:
 	void CalculateFABRIKTransform();
 	void CalculateTurnInPlaceParameters(float DeltaTime);
 	void TurnInPlace(float DeltaTime);
+
 };

@@ -2,14 +2,15 @@
 
 基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：FPS-v0.2.5（2026.12.01）
+## 当前版本：FPS-v0.2.6（2026.12.01）
 
-本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.5.md](Docs/Changelog/FPS-v0.2.5.md)）：
+本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.6.md](Docs/Changelog/FPS-v0.2.6.md)）：
 
-1. **双端射线检测**：从只有服务器端射线改为双端射线 —— 客户端本地预测射线 + `PlayFirstPersonPresentationLayer`、服务器射线 + `PlayThirdPersonPresentationLayer` 两条路径；
-2. **表现层基本补全**：枪口特效、音效、命中特效、蒙太奇。前三者和武器的 FireMontage 在蓝图 `FireEffect` 中实现，挂载资产包里的蓝图资产；角色的第一、第三人称蒙太奇在 C++ 中实现 —— 第一人称蒙太奇本地播放，第三人称蒙太奇放入 GameplayCue；
-3. **下一步目标**：实现全自动开火与全自动下对应蒙太奇的调整。完成该功能后进入 v0.3.x，该版本主要针对能力与属性；
-4. **已知问题**：原地转身不修复，以后不再提及；第一人称与第三人称的弹道不匹配（起点不同），打算下个版本处理。
+1. **全自动开火**：开火能力拆三层 —— `GA_Fire_Base`（公共链路）+ `GA_SemiAuto` / `GA_FullAuto`（模式差异）；全自动用定时器循环 `FireOnce`，FP 蒙太奇按射速同步每发重启（半自动固定速率 1.0、带混出；全自动速率 = 段长 / 射速间隔、零混出）；
+2. **能力授予管线接通**：`StartAbilities` + `WeaponData.AbilitiesToGrant` 合并授予，InputID 由各 GA 的 C++ 构造函数自设，删除 demo 硬编码授予；
+3. **TP 蒙太奇恢复**：走 `GC_Fire_ThirdPerson` 逐发触发（将就用，将来迁 `ABP_ThirdPerson` 状态机）；
+4. **已知问题（只记录，不修复）**：`AM_MM_Rifle_Fire` 缺 `DefaultSlot`（临时加轨道解决）；第一、第三人称弹道不匹配；原地转身 bug；第三人称开火时 FABRIK 插槽处左手前后抽搐；
+5. **下一步（v0.3.0）**：先解决弹道不匹配（与设置准星一起做），再攻能力与属性。
 
 ## 分支说明
 

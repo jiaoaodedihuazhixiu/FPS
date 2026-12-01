@@ -14,6 +14,8 @@ UGA_Aim_Base::UGA_Aim_Base()
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
 	ReplicationPolicy = EGameplayAbilityReplicationPolicy::ReplicateNo;
 	
+	InputID = EFPSInputID::Aim;
+	
 	/* Tags */
 	SetAssetTags(FGameplayTagContainer(FPSTags::Ability_Weapon_Aim.GetTag()));
 

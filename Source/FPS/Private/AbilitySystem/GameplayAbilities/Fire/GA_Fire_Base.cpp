@@ -1,7 +1,7 @@
 // Copyright Druid Mechanics
 
 
-#include "AbilitySystem/GameplayAbilities/GA_Fire_Base.h"
+#include "AbilitySystem/GameplayAbilities/Fire/GA_Fire_Base.h"
 
 #include "AbilitySystemComponent.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
@@ -16,7 +16,9 @@ UGA_Fire_Base::UGA_Fire_Base()
 	/* Defaults */
 	InstancingPolicy   = EGameplayAbilityInstancingPolicy::InstancedPerActor;      
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;       
-	ReplicationPolicy  = EGameplayAbilityReplicationPolicy::ReplicateNo;          
+	ReplicationPolicy  = EGameplayAbilityReplicationPolicy::ReplicateNo;        
+	
+	InputID = EFPSInputID::Fire;
 	
 	/* Tags */
 	SetAssetTags(FGameplayTagContainer(FPSTags::Ability_Weapon_Fire.GetTag()));
@@ -47,7 +49,7 @@ bool UGA_Fire_Base::CanActivateAbility(
 	if (!WeaponData) { return false; }
 
 	// 如果以后按枪种拆能力，这里比对 WeaponType（现在 AWeapon::WeaponType 是 protected 没 getter）
-
+	
 	return true;
 }
 
@@ -116,6 +118,8 @@ void UGA_Fire_Base::EndAbility(const FGameplayAbilitySpecHandle Handle,
                                bool bReplicateEndAbility,
                                bool bWasCancelled)
 {
+	EndFirstPersonMontage();
+	
 	Super::EndAbility(
 		Handle, 
 		ActorInfo, 
@@ -141,17 +145,9 @@ void UGA_Fire_Base::FireOnce()
 	const bool bAuthority         = HasAuthority(&CurrentActivationInfo);
 	const bool bLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
 
-	// 只在本机客户端跑
-	if (bLocallyControlled)
-	{
-		UAnimMontage* FireMontage = CurrentWeaponData ? CurrentWeaponData->FirstPersonMontages.FireMontage: nullptr;
-		USkeletalMeshComponent* FP_Mesh = IPlayerInterface::Execute_GetFirstPersonArms(CurrentActorInfo->AvatarActor.Get());
-		if (IsValid(FireMontage) && IsValid(FP_Mesh))
-		{
-			FP_Mesh->GetAnimInstance()->Montage_Play(FireMontage);
-		}
-	}
+	PlayFirstPersonMontage();
 	
+	// 只在本机客户端跑
 	if (!bAuthority && bLocallyControlled)
 	{
 		FHitResult PredictedHit;
@@ -247,6 +243,12 @@ UWeaponData* UGA_Fire_Base::ResolveWeaponData(const FGameplayAbilityActorInfo* A
 	return Weapon ? Weapon->WeaponData : nullptr;
 }
 
+void UGA_Fire_Base::PlayFirstPersonMontage()
+{
+	bIsLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
+}
 
-
-
+void UGA_Fire_Base::EndFirstPersonMontage()
+{
+	bIsLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
+}

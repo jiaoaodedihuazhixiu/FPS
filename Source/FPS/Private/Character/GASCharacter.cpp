@@ -5,7 +5,7 @@
 
 #include "EnhancedInputComponent.h"
 #include "AbilitySystem/GameplayAbilities/GA_Aim_Base.h"
-#include "AbilitySystem/GameplayAbilities/GA_Fire_Base.h"
+#include "AbilitySystem/GameplayAbilities/Fire/GA_Fire_Base.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SlateWrapperTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -187,6 +187,7 @@ void AGASCharacter::TurnInPlace(float DeltaTime)
 	}
 }
 
+
 // Called to bind functionality to input
 void AGASCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -234,6 +235,54 @@ void AGASCharacter::Input_Fire_Released()
 	CombatComponent->Initiate_Fire_Released();
 }
 
+void AGASCharacter::GetAbilities()
+{
+	if (!AbilitySystemComponent) { return; }
+	if (!HasAuthority()) { return; }
+	
+	CurrentAbilities.Empty();
+	
+	if (StartAbilities.Num() > 0)
+	{
+		for (TSubclassOf<UGA_Base> Ability : StartAbilities)
+		{
+			if (Ability)
+			{
+				CurrentAbilities.AddUnique(Ability);
+			}
+		}
+	}
+	
+	if (!HasCurrentWeapon()) { return; }
+	
+	for (TSubclassOf<UGA_Base> Ability : CombatComponent->GetCurrentWeapon()->WeaponData->AbilitiesToGrant)
+	{
+		if (Ability)
+		{
+			CurrentAbilities.AddUnique(Ability);
+		}
+	}
+}
+
+void AGASCharacter::GrantAbilities()
+{
+	if (!AbilitySystemComponent) { return; }
+	if (!HasAuthority()) { return; }
+	if (CurrentAbilities.Num() == 0) { return; }
+	
+	for (TSubclassOf<UGA_Base> Ability : CurrentAbilities)
+	{
+		if (Ability)
+		{
+			// 从类默认对象(CDO)读取该技能蓝图里配置的 InputID，并强转为 int32
+			const int32 InputID = static_cast<int32>(Ability.GetDefaultObject()->InputID);
+
+			AbilitySystemComponent->GiveAbility(
+				FGameplayAbilitySpec(Ability, 1, InputID));
+		}
+	}
+}
+
 // return AbilitySystemComponent
 UAbilitySystemComponent* AGASCharacter::GetAbilitySystemComponent() const
 {
@@ -247,14 +296,6 @@ void AGASCharacter::PossessedBy(AController* NewController)
 	if (AbilitySystemComponent)
 	{
 		AbilitySystemComponent->InitAbilityActorInfo(this, this);
-	
-		if (HasAuthority())
-		{
-			// demo 临时：现在没有 GA 蓝图子类，直接授 C++ 类
-			AbilitySystemComponent->GiveAbility(
-				FGameplayAbilitySpec(UGA_Fire_Base::StaticClass(), 1,
-					(int32)EFPSInputID::Fire));
-		}
 	}
 	
 	if (IsValid(CombatComponent))
@@ -262,17 +303,8 @@ void AGASCharacter::PossessedBy(AController* NewController)
 		CombatComponent->SpawnInventoryWeapons();
 	}
 	
-	if (AbilitySystemComponent)
-	{
-		if (HasAuthority())
-		{
-			// demo 临时：现在没有 GA 蓝图子类，直接授 C++ 类
-			
-			AbilitySystemComponent->GiveAbility(
-				FGameplayAbilitySpec(UGA_Aim_Base::StaticClass(), 1,
-					(int32)EFPSInputID::Aim));
-		}
-	}
+	GetAbilities();
+	GrantAbilities();
 }
 
 void AGASCharacter::OnRep_PlayerState()
@@ -319,5 +351,13 @@ FRotator AGASCharacter::GetFixedRotation() const
 	return AimRotation;
 }
 
+TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetCurrentAbilities()
+{
+	return CurrentAbilities;
+}
 
+TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetStartAbilities()
+{
+	return StartAbilities;
+}
 

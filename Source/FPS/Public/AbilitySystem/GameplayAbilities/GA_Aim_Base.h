@@ -27,6 +27,7 @@ public:
 		const FGameplayTagContainer* SourceTags = nullptr, 
 		const FGameplayTagContainer* TargetTags = nullptr, 
 		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+
 	
 protected:
 	virtual void ActivateAbility(	

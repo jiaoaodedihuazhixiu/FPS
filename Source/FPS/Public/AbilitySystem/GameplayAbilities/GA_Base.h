@@ -18,6 +18,7 @@ enum class EFPSInputID : uint8
 	Aim         = 2,
 	Reload      = 3,
 	CycleWeapon = 4,
+	Dash        = 5,
 };
 
 UCLASS()
@@ -29,5 +30,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GAS|UI")
 	bool bShouldShowOnHUD = false;
 	
-
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "GAS|Input|ID")
+	EFPSInputID InputID = EFPSInputID::None;
 };

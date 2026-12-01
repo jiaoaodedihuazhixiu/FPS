@@ -14,9 +14,8 @@ class FPS_API UGA_Dash_Base : public UGA_Base
 {
 	GENERATED_BODY()
 	
-// public:
+public:
 // 	UGA_Dash_Base();
-// 	
 // protected:
 // 	virtual void ActivateAbility(
 // 		const FGameplayAbilitySpecHandle Handle, 

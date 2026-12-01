@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "Abilities/GameplayAbility.h"
+#include "AbilitySystem/GameplayAbilities/GA_Base.h"
 #include "Engine/DataAsset.h"
 #include "WeaponData.generated.h"
 
@@ -84,7 +85,7 @@ public:
 	FMontages WeaponMontages;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
-	TArray<TSubclassOf<UGameplayAbility>> AbilitiesToGrant;
+	TArray<TSubclassOf<UGA_Base>> AbilitiesToGrant;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
 	FName GripPoints;

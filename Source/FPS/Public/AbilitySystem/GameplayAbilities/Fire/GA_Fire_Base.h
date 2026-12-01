@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GA_Base.h"
+#include "AbilitySystem/GameplayAbilities/GA_Base.h"
 #include "Weapon/Weapon.h"
 #include "Weapon/Data/WeaponData.h"
 #include "GA_Fire_Base.generated.h"
@@ -35,6 +35,7 @@ public:
 	const FGameplayTagContainer* TargetTags = nullptr,
 	OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	
+	
 protected:
 	/**
 	 * WaitInputRelease 的回调：玩家松开开火键。
@@ -62,12 +63,18 @@ protected:
 	UPROPERTY()
 	UWeaponData* CurrentWeaponData;
 	
+	UPROPERTY()
+	bool bIsLocallyControlled;
+	
 	AWeapon* ResolveWeapon(const FGameplayAbilityActorInfo* ActorInfo) const;
 	UWeaponData* ResolveWeaponData(const FGameplayAbilityActorInfo* ActorInfo) const;
 	
 	EPhysicalSurface GetImpactSurfaceType(const FHitResult& Hit);
 	void PlayFirstPersonPresentationLayer(const FHitResult& Hit);
 	void PlayThirdPersonPresentationLayer(const FHitResult& Hit);
+	
+	virtual void PlayFirstPersonMontage();
+	virtual void EndFirstPersonMontage();
 };
 
 
