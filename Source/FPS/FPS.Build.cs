@@ -11,7 +11,8 @@ public class FPS : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
-			"GameplayAbilities", "GameplayTags", "GameplayTasks", "Niagara","PhysicsCore"
+			"GameplayAbilities", "GameplayTags", "GameplayTasks", "Niagara","PhysicsCore",
+			"UMG", "Slate", "SlateCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "AlembicLib" });

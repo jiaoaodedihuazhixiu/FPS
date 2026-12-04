@@ -104,15 +104,4 @@ public:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|FireRate")
 	float FireRatePerSecond = 10.f;
-
-	/* 表现层：GC_Fire_ThirdPerson 播的观察者视角开火表现，蒙太奇走 ThirdPersonMontages */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FPS|PresentationLayer")
-	TObjectPtr<USoundBase> FireSound;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FPS|PresentationLayer")
-	TObjectPtr<UNiagaraSystem> MuzzleFlash;
-
-	/* SK_Pistol / SK_Rifle 骨架上都有 Muzzle socket */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FPS|PresentationLayer")
-	FName MuzzleSocketName = FName("Muzzle");
 };

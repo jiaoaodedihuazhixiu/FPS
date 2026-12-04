@@ -9,6 +9,10 @@
 
 class AWeapon;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReticleChanged, UMaterialInstanceDynamic*, ReticleMaterial);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAmmoCounterChanged, UMaterialInstanceDynamic*, AmmoCounterMaterial,
+                                     int32, RoundCurrent, int32, RoundMax);
+
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class FPS_API UCombat : public UActorComponent
 {
@@ -16,6 +20,16 @@ class FPS_API UCombat : public UActorComponent
 
 public:
 	UCombat();
+	
+	UFUNCTION(BlueprintPure, Category="FPS|Combat")
+	static UCombat* FindCombat(const AActor* Owner) 
+	{return (IsValid(Owner) ? Cast<UCombat>(Owner->FindComponentByClass<UCombat>()) : nullptr); }
+	
+	UPROPERTY(BlueprintAssignable)
+	FReticleChanged OnReticleChanged;
+	
+	UPROPERTY(BlueprintAssignable)
+	FAmmoCounterChanged OnAmmoCounterChanged;
 	
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
@@ -47,13 +61,15 @@ public:
 	UFUNCTION()
 	void SetIsAiming(bool IsAiming);
 	
+	void InitializeWeaponWidgets();
+	
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentWeapon)
 	TObjectPtr<AWeapon> CurrentWeapon;
 	
 private:
 	UFUNCTION()
-	void OnRep_CurrentWeapon(AWeapon* PrevWeapon) const;
+	void OnRep_CurrentWeapon(AWeapon* PrevWeapon);
 	
 	UPROPERTY(Transient, Replicated)
 	TArray<AWeapon*> InventoryWeapons;

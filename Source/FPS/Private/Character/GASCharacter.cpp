@@ -56,6 +56,8 @@ AGASCharacter::AGASCharacter()
 	// Component for Combat
 	CombatComponent = CreateDefaultSubobject<UCombat>(TEXT("CombatComponent"));
 	CombatComponent->SetIsReplicated(true);
+	
+	bWeaponFirstReplicated = false;
 }
 
 void AGASCharacter::BeginPlay()
@@ -195,6 +197,7 @@ void AGASCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 	UEnhancedInputComponent* CombatInputComponent = CastChecked<UEnhancedInputComponent>(GetOwner()->InputComponent);
 	
+	if (!IsValid(CombatInputComponent)) { return; }
 	/*  战斗相关输入绑定  */
 	CombatInputComponent->BindAction(IA_CycleWeapon, ETriggerEvent::Started, this, &AGASCharacter::Input_CycleWeapon);
 	CombatInputComponent->BindAction(IA_Aim, ETriggerEvent::Started, this, &AGASCharacter::Input_Aim_Pressed);
@@ -315,6 +318,11 @@ void AGASCharacter::OnRep_PlayerState()
 	{
 		AbilitySystemComponent->InitAbilityActorInfo(this, this);
 	}
+	
+	if (CombatComponent)
+	{
+		CombatComponent->InitializeWeaponWidgets();
+	}
 }
 
 USkeletalMeshComponent* AGASCharacter::GetFirstPersonArms_Implementation() const
@@ -325,6 +333,15 @@ USkeletalMeshComponent* AGASCharacter::GetFirstPersonArms_Implementation() const
 USkeletalMeshComponent* AGASCharacter::GetThirdPersonMesh_Implementation() const
 {
 	return GetMesh();
+}
+
+void AGASCharacter::WeaponReplicated_Implementation()
+{
+	if (!bWeaponFirstReplicated)
+	{
+		bWeaponFirstReplicated = true;
+		OnWeaponFirstReplicated.Broadcast(CombatComponent->GetCurrentWeapon());
+	}
 }
 
 void AGASCharacter::BeginDestroy()

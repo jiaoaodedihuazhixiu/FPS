@@ -133,11 +133,18 @@ void UGA_Fire_Base::FireOnce()
 	// 实现顺序是倒着来的
 	// ①
 	// 弹药不够 → StopFire() + EndAbility，直接 return
-	// CommitAbilityCost()
-	// CommitAbility 会附带 ApplyCooldown
+	// 开火本身不再使用CommitCost, 但还会沿用Cooldown
+	
+	if (!CurrentWeapon->HasAmmo())
+	{
+		// TODO: 本地端播 DryFire 音效（Event.Weapon.DryFire）
+		StopFire();
+		return;
+	}
 	
 	// ② 
-	// 先只做服务器打射线，再做两端各打一次射线，后面再改成TargetData传起点
+	// 先只做服务器打射线，再做两端各打一次射线
+	// 现在已经改成传起点
 	// HasAuthority：服务器校验 + SpawnActor(子弹) + 把伤害Spec交给子弹
 	// 为减轻服务器压力，需要本地打一条射线来完成表现
 	if (!IsValid(CurrentWeapon)) { return; }
@@ -147,20 +154,66 @@ void UGA_Fire_Base::FireOnce()
 
 	PlayFirstPersonMontage();
 	
-	// 只在本机客户端跑
+	// 只在本机客户端跑：用真实相机视点打表现层射线，并把视点上报给服务器
 	if (!bAuthority && bLocallyControlled)
 	{
-		FHitResult PredictedHit;
-		CurrentWeapon->WeaponTrace(PredictedHit);
-		PlayFirstPersonPresentationLayer(PredictedHit);
+		APlayerController* LocalPC = CurrentActorInfo ? CurrentActorInfo->PlayerController.Get() : nullptr;
+		if (LocalPC)
+		{
+			FVector ViewLocation;
+			FRotator ViewRotation;
+			LocalPC->GetPlayerViewPoint(ViewLocation, ViewRotation);   // CameraManager 的真实 POV
+			
+			FHitResult PredictedHit;
+			CurrentWeapon->WeaponTrace(PredictedHit, ViewLocation, ViewRotation.Vector());
+			PlayFirstPersonPresentationLayer(PredictedHit);
+			
+			/* 上报视点供服务器权威射线使用。Reliable RPC 保证按序到达，
+			 * 仅激活后的第一发可能先于上报执行（见服务器分支的兜底） */
+			CurrentWeapon->ServerWeaponStartViewPoint(ViewLocation, ViewRotation.Vector());
+		}
 	}
 	
 	// 服务器端
 	if (!bAuthority) { return; }
+	
+	FVector ViewLocation;
+	FVector ViewDirection;
+	bool bHasViewpoint = false;
+	
+	if (bLocallyControlled)
+	{
+		// Listen Server 主机自己：本地相机就是真实视点，直接用
+		APlayerController* PC = CurrentActorInfo ? CurrentActorInfo->PlayerController.Get() : nullptr;
+		if (PC)
+		{
+			FRotator ViewRotation;
+			PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
+			ViewDirection = ViewRotation.Vector();
+			bHasViewpoint = true;
+		}
+	}
+	else if (!CurrentWeapon->ClientViewLocation.IsZero())
+	{
+		// 远程客户端：用它上报、经过校验的视点
+		ViewLocation  = CurrentWeapon->ClientViewLocation;
+		ViewDirection = CurrentWeapon->ClientViewDirection;
+		bHasViewpoint = true;
+	}
+	// else：第一发的上报 RPC 还没到，bHasViewpoint 保持 false，退回无参版本地视点兜底
 
 	FHitResult ServerHit;
-	CurrentWeapon->WeaponTrace(ServerHit);
+	if (bHasViewpoint)
+	{
+		CurrentWeapon->WeaponTrace(ServerHit, ViewLocation, ViewDirection);
+	}
+	else
+	{
+		CurrentWeapon->WeaponTrace(ServerHit);
+	}
 	PlayThirdPersonPresentationLayer(ServerHit);
+	
+	CurrentWeapon->ConsumeAmmo();   // 权威扣弹，OnRep 同步给客户端
 }
 
 EPhysicalSurface UGA_Fire_Base::GetImpactSurfaceType(const FHitResult& Hit)

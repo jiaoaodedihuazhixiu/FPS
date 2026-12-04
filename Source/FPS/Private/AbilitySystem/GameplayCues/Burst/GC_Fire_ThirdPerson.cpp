@@ -57,8 +57,18 @@ bool UGC_Fire_ThirdPerson::OnExecute_Implementation(AActor* Target, const FGamep
 	const APawn* OwningPawn = Weapon->GetInstigator();
 	const bool bFirstPerson = IsValid(OwningPawn) && OwningPawn->IsLocallyControlled();
 	
+	const bool bLocallyControlled = IsValid(OwningPawn) && OwningPawn->IsLocallyControlled();
+	const bool bAuthority = Target && Target->GetLocalRole() == ROLE_Authority;
+
+	// 本机控制的纯客户端：预测路径已播过 FireEffect，跳过防止双弹线
+	// 注意 listen server 主机是"权威 + 本机控制"，它的 FP 表现只有 cue 这一条路，不能跳
+	if (bLocallyControlled && !bAuthority)
+	{
+		return Super::OnExecute_Implementation(Target, Parameters);
+	}
+	
 	Weapon->FireEffect(ImpactPoint, ImpactNormal, SurfaceType, bFirstPerson);
 
-	return Super::OnExecute_Implementation(Target, Parameters);   // 会触发 BP 的 OnBurst
+	return Super::OnExecute_Implementation(Target, Parameters);
 }
 

@@ -108,6 +108,7 @@ void UCombat::SpawnInventoryWeapons()
 	if (InventoryWeapons.Num() > 0)
 	{
 		EquipWeapon(InventoryWeapons[0]);
+		InitializeWeaponWidgets();
 	}
 }
 
@@ -136,11 +137,24 @@ void UCombat::SetIsAiming(bool IsAiming)
 	bIsAiming = IsAiming;
 }
 
-void UCombat::OnRep_CurrentWeapon(AWeapon* PrevWeapon) const
+void UCombat::InitializeWeaponWidgets()
+{
+	if (IsValid(CurrentWeapon))
+	{
+		OnReticleChanged.Broadcast(CurrentWeapon->GetReticalDynamicMaterialInstance());
+		OnAmmoCounterChanged.Broadcast(
+	CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),
+	CurrentWeapon->AmmoInMag, CurrentWeapon->MagCapacity);
+	}
+}
+
+void UCombat::OnRep_CurrentWeapon(AWeapon* PrevWeapon)
 {
 	if (!IsValid(CurrentWeapon)) return;
 	
 	CurrentWeapon->AttachToOwingPawn();
+	IPlayerInterface::Execute_WeaponReplicated(GetOwner());
+	InitializeWeaponWidgets();
 }
 
 AWeapon* UCombat::SpawnWeapon(TSubclassOf<AWeapon> WeaponClass) const

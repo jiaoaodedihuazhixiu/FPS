@@ -5,7 +5,7 @@
 
 #include "Interface/PlayerInterface.h"
 
-
+/* 全自动不需要使用cooldown */
 UGA_FullAuto::UGA_FullAuto() = default;
 
 void UGA_FullAuto::StartFire()
@@ -20,6 +20,7 @@ void UGA_FullAuto::StartFire()
 		&UGA_FullAuto::OnFireTimer,
 		CurrentWeaponData ? 1.f / CurrentWeaponData->FireRatePerSecond : 0.1f,
 		true);
+	
 }
 
 void UGA_FullAuto::StopFire()
@@ -69,7 +70,7 @@ void UGA_FullAuto::EndFirstPersonMontage()
 		USkeletalMeshComponent* FP_Mesh = IPlayerInterface::Execute_GetFirstPersonArms(CurrentActorInfo->AvatarActor.Get());
 		if (IsValid(FireMontage) && IsValid(FP_Mesh))
 		{
-			/* 全自动不需要混出时间 */
+			/* 不给全自动混出时间 */
 			FP_Mesh->GetAnimInstance()->Montage_Stop(0.0f, FireMontage);
 		}
 	}

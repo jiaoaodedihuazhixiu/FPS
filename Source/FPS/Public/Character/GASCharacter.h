@@ -16,6 +16,8 @@
 class UCameraComponent;
 class USpringArmComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWeaponFirstReplicated, AWeapon*, Weapon);
+
 UCLASS()
 class FPS_API AGASCharacter : public ACharacter, public IAbilitySystemInterface, public IPlayerInterface
 {
@@ -49,6 +51,7 @@ public:
 	/* From IPlayerInterface */
 	virtual USkeletalMeshComponent* GetFirstPersonArms_Implementation() const override;
 	virtual USkeletalMeshComponent* GetThirdPersonMesh_Implementation() const override;
+	virtual void WeaponReplicated_Implementation() override;
 	
 	virtual void BeginDestroy() override;
 	
@@ -87,6 +90,11 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
 	void GrantAbilities();
+	
+	UPROPERTY(BlueprintAssignable)
+	FWeaponFirstReplicated OnWeaponFirstReplicated;
+	
+	bool HasWeaponFirstReplicated() const { return bWeaponFirstReplicated; }
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
@@ -129,4 +137,5 @@ private:
 	void CalculateTurnInPlaceParameters(float DeltaTime);
 	void TurnInPlace(float DeltaTime);
 
+	bool bWeaponFirstReplicated;
 };

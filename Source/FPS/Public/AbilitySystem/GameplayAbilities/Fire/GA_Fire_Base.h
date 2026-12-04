@@ -75,6 +75,8 @@ protected:
 	
 	virtual void PlayFirstPersonMontage();
 	virtual void EndFirstPersonMontage();
+	
+	int32 Sequence;
 };
 
 
