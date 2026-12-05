@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "InputAction.h"
+#include "AbilitySystem/AttributeSets/BaseAttributeSet.h"
 #include "AbilitySystem/GameplayAbilities/GA_Base.h"
 #include "Component/Combat.h"
 #include "Enums/TurnInPlaceEnum.h"
@@ -34,6 +35,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
 	UAbilitySystemComponent* AbilitySystemComponent;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities|Attributes")
+	TObjectPtr<UBaseAttributeSet> AttributeSet;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	UCombat* CombatComponent;

@@ -35,6 +35,9 @@ public:
 	const FGameplayTagContainer* TargetTags = nullptr,
 	OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|DamageEffect")
+	TSubclassOf<UGameplayEffect> DamageEffect;
+	
 	
 protected:
 	/**
@@ -75,6 +78,8 @@ protected:
 	
 	virtual void PlayFirstPersonMontage();
 	virtual void EndFirstPersonMontage();
+	
+	virtual void ApplyDamageEffect(const FHitResult& Hit);
 	
 	int32 Sequence;
 };

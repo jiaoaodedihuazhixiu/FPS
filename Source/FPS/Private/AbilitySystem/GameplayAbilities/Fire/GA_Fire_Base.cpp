@@ -213,6 +213,12 @@ void UGA_Fire_Base::FireOnce()
 	}
 	PlayThirdPersonPresentationLayer(ServerHit);
 	
+	// 权威端伤害结算：命中的目标没有 ASC 时 GE 会静默失败（见 ApplyDamageEffect 内日志）
+	if (ServerHit.bBlockingHit)
+	{
+		ApplyDamageEffect(ServerHit);
+	}
+	
 	CurrentWeapon->ConsumeAmmo();   // 权威扣弹，OnRep 同步给客户端
 }
 
@@ -304,4 +310,23 @@ void UGA_Fire_Base::PlayFirstPersonMontage()
 void UGA_Fire_Base::EndFirstPersonMontage()
 {
 	bIsLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
+}
+
+void UGA_Fire_Base::ApplyDamageEffect(const FHitResult& Hit)
+{
+	const FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(
+		DamageEffect, GetAbilityLevel());
+	
+	if (!SpecHandle.IsValid()) { return; }
+	float Damage = CurrentWeaponData ? CurrentWeaponData->DamagePerAmmo * (-1) : 0;
+	SpecHandle.Data->SetSetByCallerMagnitude(
+		FPSTags::Data_Damage.GetTag(), 
+		Damage);
+	
+	const FGameplayAbilityTargetDataHandle TargetData =
+	UAbilitySystemBlueprintLibrary::AbilityTargetDataFromHitResult(Hit);
+	
+	ApplyGameplayEffectSpecToTarget(
+		CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, 
+		SpecHandle, TargetData);
 }

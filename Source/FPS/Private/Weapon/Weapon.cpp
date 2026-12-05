@@ -50,14 +50,14 @@ void AWeapon::OnRep_Instigator()
 	AttachToOwingPawn();
 }
 
-UMaterialInstanceDynamic* AWeapon::GetReticalDynamicMaterialInstance()
+UMaterialInstanceDynamic* AWeapon::GetReticleDynamicMaterialInstance()
 {
-	if (!IsValid(DynMatInstance_Retical))
+	if (!IsValid(DynMatInstance_Reticle))
 	{
-		DynMatInstance_Retical = UMaterialInstanceDynamic::Create(ReticalMaterial, this);
+		DynMatInstance_Reticle = UMaterialInstanceDynamic::Create(ReticleMaterial, this);
 	}
 
-	return DynMatInstance_Retical;
+	return DynMatInstance_Reticle;
 }
 
 UMaterialInstanceDynamic* AWeapon::GetAmmoCounterDynamicMaterialInstance()

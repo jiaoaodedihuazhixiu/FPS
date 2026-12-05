@@ -53,6 +53,8 @@ AGASCharacter::AGASCharacter()
 	AbilitySystemComponent->SetIsReplicated(true);
 	AbilitySystemComponent->SetReplicationMode(ASCReplicationMode);
 	
+	AttributeSet = CreateDefaultSubobject<UBaseAttributeSet>(FName("AttributeSet"));
+	
 	// Component for Combat
 	CombatComponent = CreateDefaultSubobject<UCombat>(TEXT("CombatComponent"));
 	CombatComponent->SetIsReplicated(true);

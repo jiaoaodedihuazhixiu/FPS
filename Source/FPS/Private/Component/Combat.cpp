@@ -141,7 +141,7 @@ void UCombat::InitializeWeaponWidgets()
 {
 	if (IsValid(CurrentWeapon))
 	{
-		OnReticleChanged.Broadcast(CurrentWeapon->GetReticalDynamicMaterialInstance());
+		OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
 		OnAmmoCounterChanged.Broadcast(
 	CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),
 	CurrentWeapon->AmmoInMag, CurrentWeapon->MagCapacity);

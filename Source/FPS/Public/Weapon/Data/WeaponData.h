@@ -84,10 +84,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Anim|Montage")
 	FMontages WeaponMontages;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Abilities")
 	TArray<TSubclassOf<UGA_Base>> AbilitiesToGrant;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "GripPoints")
 	FName GripPoints;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Range")
@@ -104,4 +104,7 @@ public:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|FireRate")
 	float FireRatePerSecond = 10.f;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Damage")
+	float DamagePerAmmo = 10.f;
 };

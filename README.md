@@ -2,15 +2,18 @@
 
 基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：FPS-v0.2.6（2026.12.01）
+## 当前版本：v0.3.1（开发中，v0.3.0 之后的未发布改动）
 
-本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.6.md](Docs/Changelog/FPS-v0.2.6.md)）：
+相对 GitHub 仓库 `v0.3.0` 标签的主要变化：
 
-1. **全自动开火**：开火能力拆三层 —— `GA_Fire_Base`（公共链路）+ `GA_SemiAuto` / `GA_FullAuto`（模式差异）；全自动用定时器循环 `FireOnce`，FP 蒙太奇按射速同步每发重启（半自动固定速率 1.0、带混出；全自动速率 = 段长 / 射速间隔、零混出）；
-2. **能力授予管线接通**：`StartAbilities` + `WeaponData.AbilitiesToGrant` 合并授予，InputID 由各 GA 的 C++ 构造函数自设，删除 demo 硬编码授予；
-3. **TP 蒙太奇恢复**：走 `GC_Fire_ThirdPerson` 逐发触发（将就用，将来迁 `ABP_ThirdPerson` 状态机）；
-4. **已知问题（只记录，不修复）**：`AM_MM_Rifle_Fire` 缺 `DefaultSlot`（临时加轨道解决）；第一、第三人称弹道不匹配；原地转身 bug；第三人称开火时 FABRIK 插槽处左手前后抽搐；
-5. **下一步（v0.3.0）**：先解决弹道不匹配（与设置准星一起做），再攻能力与属性。
+1. **属性集重构**：`FPSAttributeSet` 更名为 `BaseAttributeSet`，从「血量 + 移速」两组扩为四组八属性 —— Health / Stamina / WalkSpeed / DamageMultiplier（各带 Max 上限，对应元素弹药设计：水弹回血、冲刺耗耐力、雷弹加速、火弹叠伤害倍率）；补齐 `PreAttributeChange` 统一钳制与 `PostGameplayEffectExecute` 回写，全部属性 `REPNOTIFY_Always` 复制；`GASCharacter` 以默认子对象挂载属性集，旧资产经 `DefaultEngine.ini` 的 `ClassRedirects` 无缝迁移；
+2. **伤害结算链路打通**：`GA_Fire_Base::FireOnce` 在权威端命中后调用 `ApplyDamageEffect` —— 由 `WeaponData.DamagePerAmmo`（新增字段，默认 10）经 SetByCaller 写入 `Data.Damage`，TargetData 直接由 `FHitResult` 构造，配套新资产 `GE_AmmoDamage`；目标没有 ASC 时 GE 静默失败并打日志；
+3. **半自动射速冷却**：`GA_SemiAuto` 覆写 `ActivateAbility` / `CanActivateAbility` / `GetCooldownGameplayEffect`，激活时以 `1 / FireRatePerSecond` 为 SetByCaller 时长施加 `GE_SemiAutoCooldown`，改走 GAS 原生 `CheckCooldown` 拦截连点；新增 native tag `Cooldown.Weapon.SemiAuto`；
+4. **资产重组与 UI**：开火 GA 蓝图（`BP_GA_SemiAuto` / `BP_GA_FullAuto`）迁入 `Content/GAS/Gameplay/Ability/Fire`，GE 统一归入 `Gameplay/Effect`；HUD 血条 `W_Healthbar` 升级为玩家状态面板 `Content/GAS/UI/Widget/W_PlayerStates`，`WBP_Overlay`、`BP_GASCharacter`、`GC_Fire_ThirdPerson`、`DA_Pistol` / `DA_Rifle` 同步更新；
+5. **代码清理**：`Retical` → `Reticle` 拼写修正（材质变量、动态实例、Getter 三处，配 `PropertyRedirects` 保资产引用）；`WeaponData` 属性分类整理（`Abilities` / `GripPoints` / `Combat|Damage`）；
+6. **下一步**：补完冲刺（接 Stamina 消耗）与角色的死亡 / 重生流程。
+
+历史版本说明见 [Docs/Changelog/](Docs/Changelog/)（最新成文记录：FPS-v0.2.6）。
 
 ## 分支说明
 

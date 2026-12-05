@@ -64,6 +64,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Dash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_SpawnBlock);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_SemiAuto);
 	
 	// ------------------------------------------------------------------ GameplayCue
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Fire_ThirdPerson);

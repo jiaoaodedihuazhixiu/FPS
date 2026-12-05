@@ -4,6 +4,45 @@
 #include "AbilitySystem/GameplayAbilities/Fire/GA_SemiAuto.h"
 
 #include "Interface/PlayerInterface.h"
+#include "Tags/FPSTags.h"
+
+void UGA_SemiAuto::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+                                   const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
+{
+	if (SemiAutoCooldownEffect)
+	{
+		FGameplayEffectSpecHandle CooldownEffectSpec =
+			MakeOutgoingGameplayEffectSpec(SemiAutoCooldownEffect, GetAbilityLevel());
+		
+		if (CooldownEffectSpec.IsValid())
+		{
+			const float FireInterval = (CurrentWeaponData && CurrentWeaponData->FireRatePerSecond > 0.f)
+				? 1.f / CurrentWeaponData->FireRatePerSecond
+				: 0.25f;
+			
+			CooldownEffectSpec.Data->SetSetByCallerMagnitude(
+			FPSTags::Cooldown_SemiAuto.GetTag(),   // 需要在 FPSTags 里加这个 native tag
+			FireInterval);
+			
+			ApplyGameplayEffectSpecToOwner(
+				CurrentSpecHandle,
+				CurrentActorInfo,
+				CurrentActivationInfo,
+				CooldownEffectSpec);
+		}
+	}
+			
+	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
+}
+
+bool UGA_SemiAuto::CanActivateAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags,
+	const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags)
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags)) return false;
+	if (!CheckCooldown(Handle, ActorInfo, OptionalRelevantTags)) return false;
+	return true;
+}
 
 void UGA_SemiAuto::PlayFirstPersonMontage()
 {
@@ -35,4 +74,13 @@ void UGA_SemiAuto::EndFirstPersonMontage()
 			FP_Mesh->GetAnimInstance()->Montage_Stop(0.1f, FireMontage);
 		}
 	}
+}
+
+UGameplayEffect* UGA_SemiAuto::GetCooldownGameplayEffect() const
+{
+	if (SemiAutoCooldownEffect)
+	{
+		return SemiAutoCooldownEffect.GetDefaultObject();
+	}
+	return Super::GetCooldownGameplayEffect();
 }

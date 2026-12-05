@@ -32,7 +32,7 @@ void UShootReticle::NativeOnInitialized()
 		AWeapon* Weapon = GASCharacter->CombatComponent->GetCurrentWeapon();
 		if (IsValid(Weapon))
 		{
-			OnReticleChanged(Weapon->GetReticalDynamicMaterialInstance());
+			OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance());
 			OnAmmoCounterChanged(Weapon->GetAmmoCounterDynamicMaterialInstance(),
 					 Weapon->AmmoInMag, Weapon->MagCapacity);
 		}
@@ -47,7 +47,7 @@ void UShootReticle::NativeOnInitialized()
 		AWeapon* Weapon = GASCharacter->CombatComponent->GetCurrentWeapon();
 		if (!IsValid(Weapon)) { return; }
 		
-		OnReticleChanged(Weapon->GetReticalDynamicMaterialInstance());
+		OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance());
 		OnAmmoCounterChanged(Weapon->GetAmmoCounterDynamicMaterialInstance(),
 				 Weapon->AmmoInMag, Weapon->MagCapacity);
 	}
@@ -83,7 +83,7 @@ void UShootReticle::OnPossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 
 void UShootReticle::OnWeaponFirstReplicated(AWeapon* Weapon)
 {
-	OnReticleChanged(Weapon->GetReticalDynamicMaterialInstance());
+	OnReticleChanged(Weapon->GetReticleDynamicMaterialInstance());
 	OnAmmoCounterChanged(Weapon->GetAmmoCounterDynamicMaterialInstance(), Weapon->AmmoInMag, Weapon->MagCapacity);
 }
 

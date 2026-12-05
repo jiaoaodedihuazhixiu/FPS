@@ -28,7 +28,7 @@ public:
 	UFUNCTION(BlueprintPure)
 	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; }
 
-	UMaterialInstanceDynamic* GetReticalDynamicMaterialInstance();
+	UMaterialInstanceDynamic* GetReticleDynamicMaterialInstance();
 	UMaterialInstanceDynamic* GetAmmoCounterDynamicMaterialInstance();
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|WeaponData")
@@ -117,13 +117,13 @@ private:
 	int32 Sequence = 0;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "FPS|Weapon")
-	TObjectPtr<UMaterialInterface> ReticalMaterial;
+	TObjectPtr<UMaterialInterface> ReticleMaterial;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "FPS|Weapon")
 	TObjectPtr<UMaterialInterface> AmmoCounterMaterial;
 	
 	UPROPERTY()
-	TObjectPtr<UMaterialInstanceDynamic> DynMatInstance_Retical;
+	TObjectPtr<UMaterialInstanceDynamic> DynMatInstance_Reticle;
 	
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> DynMatInstance_AmmoCounter;
