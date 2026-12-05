@@ -2,15 +2,16 @@
 
 基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：FPS-v0.2.6（2026.12.01）
+## 当前版本：FPS-v0.3.0（2026.12.04）
 
-本版本说明（详细记录见 [Docs/Changelog/FPS-v0.2.6.md](Docs/Changelog/FPS-v0.2.6.md)）：
+本版本主题：**弹药系统 + 战斗 HUD + 开火链路的网络视点同步**（详细记录见 [Docs/Release/v0.3.0.md](Docs/Release/v0.3.0.md)）：
 
-1. **全自动开火**：开火能力拆三层 —— `GA_Fire_Base`（公共链路）+ `GA_SemiAuto` / `GA_FullAuto`（模式差异）；全自动用定时器循环 `FireOnce`，FP 蒙太奇按射速同步每发重启（半自动固定速率 1.0、带混出；全自动速率 = 段长 / 射速间隔、零混出）；
-2. **能力授予管线接通**：`StartAbilities` + `WeaponData.AbilitiesToGrant` 合并授予，InputID 由各 GA 的 C++ 构造函数自设，删除 demo 硬编码授予；
-3. **TP 蒙太奇恢复**：走 `GC_Fire_ThirdPerson` 逐发触发（将就用，将来迁 `ABP_ThirdPerson` 状态机）；
-4. **已知问题（只记录，不修复）**：`AM_MM_Rifle_Fire` 缺 `DefaultSlot`（临时加轨道解决）；第一、第三人称弹道不匹配；原地转身 bug；第三人称开火时 FABRIK 插槽处左手前后抽搐；
-5. **下一步（v0.3.0）**：先解决弹道不匹配（与设置准星一起做），再攻能力与属性。
+1. **弹药系统（简化模型，非 GAS）**：`AWeapon::AmmoInMag` 复制整数、服务器权威 `ConsumeAmmo()`、`HasAmmo()` 双端拦截空弹匣停火；弹药配置随枪走，换枪天然独立；
+2. **战斗 HUD**：准星 + 弹药计数整合在一个 Widget，刷动态材质实例（`Rounds_Current` / `Rounds_Max`），经 `UCombat` 委托驱动，换枪通过 `OnWeaponFirstReplicated` / `OnRep_CurrentWeapon` 自动重绑；
+3. **双端视点同步**：`WeaponTrace` 三参重载（视点由调用方提供）；客户端取 CameraManager 真实 POV 本地打表现层射线并 Reliable 上报视点，服务器按「主机相机 → 客户端上报（300uu 位置校验）→ 无参兜底」三级选视点打权威射线；
+4. **视点预热流（临时止血）**：装备武器后 20Hz Unreliable 持续推视点，消除跨通道无序导致的首发必歪；终局换 `WaitTargetData` 方案（Plan A，见 `Docs/Design/`）；
+5. **修复**：弹药 UI `Rounds_Max` 参数名少个 s 静默失效；Listen Server 主机端弹药 UI 不刷新（新增 `NotifyAmmoChanged()` 手动广播）；客户端弹药未复制恒 0 无法开火；
+6. **延后项（有意推迟，非遗忘）**：射线权威（lag comp / 位置历史）、伤害结算、DryFire、换弹系统等，触发条件全部登记在 [Docs/Design/Deferred-Decisions.md](Docs/Design/Deferred-Decisions.md)。
 
 ## 分支说明
 
