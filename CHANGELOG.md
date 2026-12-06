@@ -3,7 +3,7 @@
 > **项目**：FPS（`D:\Unreal Engine Project\FPS`）
 > **引擎**：UE 5.8（引擎目录 `D:\Unreal Engine\UE_5.8`）
 > **版本格式约定**：标签统一写作 `FPS-v<主>.<次>.<修订>`，例如 `FPS-v0.1.0`。标签指向**含该版本说明的提交**。
-> **记录约定**：本文件只做索引，一行一版，最新在最上面。每个版本的详细说明在 `Docs/Changelog/FPS-v<版本>.md`，**写完不再修改**；发版时新建说明文件、在本表加一行、把标签打在该提交上。
+> **记录约定**：本文件只做索引，一行一版，最新在最上面。每个版本的详细说明在 `Docs/Changelog/FPS-v<版本>.md`，**写完不再修改**；发版时新建说明文件、在本表加一行、把标签打在该提交上，并**默认在 GitHub 为该标签创建 Release**（正文引用版本说明全文）。
 > **仓库约定**：本项目保存在本地仓库并推送至 GitHub 远端（`origin`）。
 
 ---
@@ -12,6 +12,7 @@
 
 | 版本 | 日期 | 摘要 | 说明文件 |
 | --- | --- | --- | --- |
+| `FPS-v0.3.0` | 2026.12.04 | 弹药系统（武器 Actor 复制整数，非 GAS）；战斗 HUD（准星 + 弹药计数动态材质）；开火链路双端视点同步（客户端上报 + 服务器三级视点选择 + 300uu 校验）；视点预热流止血首发偏（终局换 WaitTargetData）；修复 Rounds_Max 参数名、主机端弹药 UI 不刷新、客户端弹药未复制 | [v0.3.0](Docs/Release/v0.3.0.md) |
 | `FPS-v0.2.6` | 2026.12.01 | 全自动开火：开火能力拆三层（Fire_Base / SemiAuto / FullAuto），定时器循环 + FP 蒙太奇射速同步；能力授予管线接通（StartAbilities + AbilitiesToGrant，InputID 由构造函数自设），删除 demo 授予；TP 蒙太奇恢复走 GameplayCue；已知问题：AM_MM_Rifle_Fire 缺 DefaultSlot（临时加轨道）、FP/TP 弹道不匹配、原地转身、开火时左手抽搐；下一步 v0.3.0 弹道匹配 + 准星 | [FPS-v0.2.6](Docs/Changelog/FPS-v0.2.6.md) |
 | `FPS-v0.2.5` | 2026.12.01 | 双端射线检测（本地预测 + 服务器双路径）；表现层基本补全：枪口特效 / 音效 / 命中特效 / 武器 FireMontage 走蓝图 FireEffect，角色 FP / TP 蒙太奇走 C++（TP 入 GameplayCue）；已知问题：FP / TP 弹道起点不匹配待下版本处理；下一步全自动与蒙太奇调整，之后进 v0.3.x 攻能力与属性 | [FPS-v0.2.5](Docs/Changelog/FPS-v0.2.5.md) |
 | `FPS-v0.2.4` | 2026.11.28 | 动画基本完成：Aim Offset / 原地转身 / FABRIK 持枪 IK / 瞄准 FOV；新增 Enums 文件夹与 ETurnInPlaceEnum；原地转身存在 bug（非项目重点，不修复）；下一步添加蒙太奇、完善 GA_Fire_Base（cooldown、全自动模式） | [FPS-v0.2.4](Docs/Changelog/FPS-v0.2.4.md) |
@@ -27,7 +28,8 @@
 1. 代码与资产改完、自测通过；
 2. 新建 `Docs/Changelog/FPS-vX.Y.Z.md`，按「本版本范围 / 源码 / 资产 / 本版本边界」四段写；
 3. 在上面索引表**最上面**加一行；
-4. 提交，然后 `git tag -a FPS-vX.Y.Z -m "<一句话>"` 打在同一个提交上，推送分支与标签（`git push origin <分支>` + `git push origin FPS-vX.Y.Z`）。
+4. 提交，然后 `git tag -a FPS-vX.Y.Z -m "<一句话>"` 打在同一个提交上，推送分支与标签（`git push origin <分支>` + `git push origin FPS-vX.Y.Z`）；
+5. 在 GitHub 为该标签创建 Release：标题写「FPS-vX.Y.Z：一句话主题」，正文引用 `Docs/Changelog/FPS-vX.Y.Z.md` 全文（自 2026.12.06 起所有版本默认执行，历史版本已补齐）。
 
 ## 其它文档
 
