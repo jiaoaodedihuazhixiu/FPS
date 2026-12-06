@@ -12,6 +12,7 @@
 
 | 版本 | 日期 | 摘要 | 说明文件 |
 | --- | --- | --- | --- |
+| `FPS-v0.3.1` | 2026.12.06 | 属性集重构（BaseAttributeSet 四组八属性：Health / Stamina / WalkSpeed / DamageMultiplier，PreAttributeChange 钳制 + 复制回写）；伤害结算链路（FireOnce 命中后 ApplyDamageEffect，DamagePerAmmo 经 SetByCaller 写 Data.Damage）；半自动射速冷却（GE_SemiAutoCooldown + Cooldown.Weapon.SemiAuto，走原生 CheckCooldown）；HUD 血条升级 W_PlayerStates；Reticle 拼写修正；下一步冲刺耗耐力 + 死亡重生 | [FPS-v0.3.1](Docs/Changelog/FPS-v0.3.1.md) |
 | `FPS-v0.3.0` | 2026.12.04 | 弹药系统（武器 Actor 复制整数，非 GAS）；战斗 HUD（准星 + 弹药计数动态材质）；开火链路双端视点同步（客户端上报 + 服务器三级视点选择 + 300uu 校验）；视点预热流止血首发偏（终局换 WaitTargetData）；修复 Rounds_Max 参数名、主机端弹药 UI 不刷新、客户端弹药未复制 | [v0.3.0](Docs/Release/v0.3.0.md) |
 | `FPS-v0.2.6` | 2026.12.01 | 全自动开火：开火能力拆三层（Fire_Base / SemiAuto / FullAuto），定时器循环 + FP 蒙太奇射速同步；能力授予管线接通（StartAbilities + AbilitiesToGrant，InputID 由构造函数自设），删除 demo 授予；TP 蒙太奇恢复走 GameplayCue；已知问题：AM_MM_Rifle_Fire 缺 DefaultSlot（临时加轨道）、FP/TP 弹道不匹配、原地转身、开火时左手抽搐；下一步 v0.3.0 弹道匹配 + 准星 | [FPS-v0.2.6](Docs/Changelog/FPS-v0.2.6.md) |
 | `FPS-v0.2.5` | 2026.12.01 | 双端射线检测（本地预测 + 服务器双路径）；表现层基本补全：枪口特效 / 音效 / 命中特效 / 武器 FireMontage 走蓝图 FireEffect，角色 FP / TP 蒙太奇走 C++（TP 入 GameplayCue）；已知问题：FP / TP 弹道起点不匹配待下版本处理；下一步全自动与蒙太奇调整，之后进 v0.3.x 攻能力与属性 | [FPS-v0.2.5](Docs/Changelog/FPS-v0.2.5.md) |

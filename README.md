@@ -2,9 +2,9 @@
 
 基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：v0.3.1（开发中，v0.3.0 之后的未发布改动）
+## 当前版本：FPS-v0.3.1（2026.12.06）
 
-相对 GitHub 仓库 `v0.3.0` 标签的主要变化：
+本版本说明（详细记录见 [Docs/Changelog/FPS-v0.3.1.md](Docs/Changelog/FPS-v0.3.1.md)）：
 
 1. **属性集重构**：`FPSAttributeSet` 更名为 `BaseAttributeSet`，从「血量 + 移速」两组扩为四组八属性 —— Health / Stamina / WalkSpeed / DamageMultiplier（各带 Max 上限，对应元素弹药设计：水弹回血、冲刺耗耐力、雷弹加速、火弹叠伤害倍率）；补齐 `PreAttributeChange` 统一钳制与 `PostGameplayEffectExecute` 回写，全部属性 `REPNOTIFY_Always` 复制；`GASCharacter` 以默认子对象挂载属性集，旧资产经 `DefaultEngine.ini` 的 `ClassRedirects` 无缝迁移；
 2. **伤害结算链路打通**：`GA_Fire_Base::FireOnce` 在权威端命中后调用 `ApplyDamageEffect` —— 由 `WeaponData.DamagePerAmmo`（新增字段，默认 10）经 SetByCaller 写入 `Data.Damage`，TargetData 直接由 `FHitResult` 构造，配套新资产 `GE_AmmoDamage`；目标没有 ASC 时 GE 静默失败并打日志；
@@ -13,7 +13,7 @@
 5. **代码清理**：`Retical` → `Reticle` 拼写修正（材质变量、动态实例、Getter 三处，配 `PropertyRedirects` 保资产引用）；`WeaponData` 属性分类整理（`Abilities` / `GripPoints` / `Combat|Damage`）；
 6. **下一步**：补完冲刺（接 Stamina 消耗）与角色的死亡 / 重生流程。
 
-历史版本说明见 [Docs/Changelog/](Docs/Changelog/)（最新成文记录：FPS-v0.2.6）。
+历史版本说明见 [CHANGELOG.md](CHANGELOG.md)（索引）与 [Docs/Changelog/](Docs/Changelog/)（逐版本详情）。
 
 ## 分支说明
 
