@@ -1,4 +1,4 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 #pragma once
 
@@ -53,11 +53,14 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_Fire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_DryFire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_Reload);
+	// 输入侧带 payload 触发的冲刺事件（TargetData 携带冲刺方向）
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Movement_Dash);
 
 	// ------------------------------------------------------------------ SetByCaller
 	// GE 里 modifier 的 SetByCaller 必须填同名 tag，否则 apply 时会 ensure "SetByCaller Tag not found"
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Damage);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_AmmoCost);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Cost_Dash);
 
 	// ------------------------------------------------------------------ 冷却
 	// 冷却 GE 的 GrantedTags 填这里，CheckCooldown 靠它判断（开火靠射速，不用 cooldown）

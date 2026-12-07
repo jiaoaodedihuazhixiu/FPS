@@ -30,10 +30,12 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_Fire,    "Event.Weapon.Fire",    "Fire montage notify");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_DryFire, "Event.Weapon.DryFire", "Out of ammo, dry fire notify");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_Reload,  "Event.Weapon.Reload",  "Reload finished notify");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Movement_Dash,  "Event.Movement.Dash",  "Dash activation event carrying direction payload");
 
 	// ------------------------------------------------------------------ SetByCaller
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Damage,   "Data.Damage",   "Damage amount for SetByCaller");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_AmmoCost, "Data.AmmoCost", "Ammo cost for SetByCaller");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Cost_Dash, "Data.Cost.Dash", "Dasg cost for SetByCaller");
 
 	// ------------------------------------------------------------------ 冷却
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cooldown_Dash,       "Cooldown.Dash",       "Dash cooldown");

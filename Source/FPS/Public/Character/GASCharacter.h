@@ -124,6 +124,9 @@ private:
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_Aim;
 	
+	UPROPERTY(EditAnywhere, Category = "FPS|Input")
+	TObjectPtr<UInputAction> IA_Dash;
+	
 	UPROPERTY(Transient)
 	TArray<TSubclassOf<UGA_Base>> CurrentAbilities;
 	
@@ -132,6 +135,7 @@ private:
 	
 	/*  Functions  */
 	void Input_CycleWeapon();
+	void Input_Dash();
 	void Input_Aim_Pressed();
 	void Input_Aim_Released();
 	void Input_Fire_Pressed();

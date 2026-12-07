@@ -1,4 +1,4 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 
 #include "AbilitySystem/GameplayAbilities/Fire/GA_SemiAuto.h"
@@ -16,9 +16,9 @@ void UGA_SemiAuto::ActivateAbility(const FGameplayAbilitySpecHandle Handle, cons
 		
 		if (CooldownEffectSpec.IsValid())
 		{
-			const float FireInterval = (CurrentWeaponData && CurrentWeaponData->FireRatePerSecond > 0.f)
-				? 1.f / CurrentWeaponData->FireRatePerSecond
-				: 0.25f;
+			const UWeaponData* Data = CurrentWeaponData ? CurrentWeaponData : ResolveWeaponData(ActorInfo);
+			const float FireInterval = (Data && Data->FireRatePerSecond > 0.f)
+				? 1.f / Data->FireRatePerSecond : 0.25f;
 			
 			CooldownEffectSpec.Data->SetSetByCallerMagnitude(
 			FPSTags::Cooldown_SemiAuto.GetTag(),   // 需要在 FPSTags 里加这个 native tag
@@ -37,7 +37,7 @@ void UGA_SemiAuto::ActivateAbility(const FGameplayAbilitySpecHandle Handle, cons
 
 bool UGA_SemiAuto::CanActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags,
-	const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags)
+	const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const 
 {
 	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags)) return false;
 	if (!CheckCooldown(Handle, ActorInfo, OptionalRelevantTags)) return false;

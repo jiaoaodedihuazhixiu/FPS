@@ -20,19 +20,19 @@ public:
 	
 	virtual UGameplayEffect* GetCooldownGameplayEffect() const override;
 	
+	virtual bool CanActivateAbility(
+	const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, 
+	const FGameplayTagContainer* SourceTags = nullptr,
+	const FGameplayTagContainer* TargetTags = nullptr,
+	OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+	
 protected:
 	virtual void ActivateAbility(
 		const FGameplayAbilitySpecHandle Handle, 
 		const FGameplayAbilityActorInfo* ActorInfo, 
 		const FGameplayAbilityActivationInfo ActivationInfo, 
 		const FGameplayEventData* TriggerEventData) override;
-	
-	virtual bool CanActivateAbility(
-	const FGameplayAbilitySpecHandle Handle,
-	const FGameplayAbilityActorInfo* ActorInfo, 
-	const FGameplayTagContainer* SourceTags = nullptr,
-	const FGameplayTagContainer* TargetTags = nullptr,
-	OUT FGameplayTagContainer* OptionalRelevantTags = nullptr);
 	
 	virtual void PlayFirstPersonMontage() override;
 	virtual void EndFirstPersonMontage() override;

@@ -1,12 +1,15 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 
 #include "Component/Combat.h"
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/GameplayAbilities/GA_Base.h"
+#include "Abilities/GameplayAbilityTargetTypes.h"
 #include "Character/GASCharacter.h"
+#include "GameplayPrediction.h"
 #include "Net/UnrealNetwork.h"
+#include "Tags/FPSTags.h"
 #include "Weapon/Weapon.h"
 
 
@@ -43,10 +46,59 @@ void UCombat::Initiate_CycleWeapon()
 		false);
 }
 
+void UCombat::Initiate_Dash()
+{
+	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
+	AGASCharacter* Character = Cast<AGASCharacter>(GetOwner());
+	if (!IsValid(ASC) || !IsValid(Character))
+	{
+		return;
+	}
+
+	/* 1. 方向只能在本机输入端计算（服务器的 GetLastMovementInputVector 恒为零），
+	 *    所以由客户端算好，随 payload 一起发给服务器 */
+	FVector Direction = Character->GetLastMovementInputVector();
+	if (Direction.IsNearlyZero())
+	{
+		Direction = Character->GetActorForwardVector();
+	}
+	Direction = Direction.GetSafeNormal2D();
+	if (Direction.IsNearlyZero())
+	{
+		return;
+	}
+
+	FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromInputID((int32)EFPSInputID::Dash);
+	if (!Spec)
+	{
+		return;
+	}
+
+	/* 2. 把方向塞进 TargetData（借 LocationInfo 的 SourceLocation 传一个世界空间向量） */
+	FGameplayAbilityTargetData_LocationInfo* DirectionData = new FGameplayAbilityTargetData_LocationInfo();
+	DirectionData->SourceLocation.LiteralTransform.SetLocation(Direction);
+
+	FGameplayEventData Payload;
+	Payload.Instigator = Character;
+	Payload.Target = Character;
+	Payload.TargetData.Add(DirectionData);
+
+	/* 3. 预测窗口 + TriggerAbilityFromGameplayEvent：
+	 *    本机立即预测激活，同时自动发送 ServerTryActivateAbilityWithEventData，
+	 *    payload 随激活 RPC 一起到达服务器，两端拿到同一个方向 */
+	FScopedPredictionWindow PredictionWindow(ASC, true);
+	ASC->TriggerAbilityFromGameplayEvent(
+		Spec->Handle,
+		ASC->AbilityActorInfo.Get(),
+		FPSTags::Event_Movement_Dash.GetTag(),
+		&Payload,
+		*ASC);
+}
+
 void UCombat::Initiate_Aim_Pressed()
 {
 	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
-	if (ASC)
+	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputPressed((int32)EFPSInputID::Aim);
 	}
@@ -55,7 +107,7 @@ void UCombat::Initiate_Aim_Pressed()
 void UCombat::Initiate_Aim_Released()
 {
 	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
-	if (ASC)
+	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputReleased((int32)EFPSInputID::Aim);
 	}
@@ -64,7 +116,7 @@ void UCombat::Initiate_Aim_Released()
 void UCombat::Initiate_Fire_Pressed()
 {
 	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
-	if (ASC)
+	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputPressed((int32)EFPSInputID::Fire);
 	}
@@ -73,7 +125,7 @@ void UCombat::Initiate_Fire_Pressed()
 void UCombat::Initiate_Fire_Released()
 {
 	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
-	if (ASC)
+	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputReleased((int32)EFPSInputID::Fire);
 	}

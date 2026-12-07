@@ -37,6 +37,7 @@ public:
 	
 	/*  战斗输入的入口，在这里面实现真正逻辑  */
 	void Initiate_CycleWeapon();
+	void Initiate_Dash();
 	void Initiate_Aim_Pressed();
 	void Initiate_Aim_Released();
 	void Initiate_Fire_Pressed();
