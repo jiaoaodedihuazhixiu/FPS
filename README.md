@@ -1,17 +1,17 @@
 # FPS — UE5 GAS 第一人称射击项目
 
-基于 **Unreal Engine 5.8** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
+基于 **Unreal Engine 5.9** + **GameplayAbilitySystem** 的第一人称射击项目，作为学习与作品集项目维护。
 
-## 当前版本：FPS-v0.3.1（2026.12.06）
+## 当前版本：FPS-v0.3.2（2026.12.07）
 
-本版本说明（详细记录见 [Docs/Changelog/FPS-v0.3.1.md](Docs/Changelog/FPS-v0.3.1.md)）：
+本版本说明（详细记录见 [Docs/Changelog/FPS-v0.3.2.md](Docs/Changelog/FPS-v0.3.2.md)）：
 
-1. **属性集重构**：`FPSAttributeSet` 更名为 `BaseAttributeSet`，从「血量 + 移速」两组扩为四组八属性 —— Health / Stamina / WalkSpeed / DamageMultiplier（各带 Max 上限，对应元素弹药设计：水弹回血、冲刺耗耐力、雷弹加速、火弹叠伤害倍率）；补齐 `PreAttributeChange` 统一钳制与 `PostGameplayEffectExecute` 回写，全部属性 `REPNOTIFY_Always` 复制；`GASCharacter` 以默认子对象挂载属性集，旧资产经 `DefaultEngine.ini` 的 `ClassRedirects` 无缝迁移；
-2. **伤害结算链路打通**：`GA_Fire_Base::FireOnce` 在权威端命中后调用 `ApplyDamageEffect` —— 由 `WeaponData.DamagePerAmmo`（新增字段，默认 10）经 SetByCaller 写入 `Data.Damage`，TargetData 直接由 `FHitResult` 构造，配套新资产 `GE_AmmoDamage`；目标没有 ASC 时 GE 静默失败并打日志；
-3. **半自动射速冷却**：`GA_SemiAuto` 覆写 `ActivateAbility` / `CanActivateAbility` / `GetCooldownGameplayEffect`，激活时以 `1 / FireRatePerSecond` 为 SetByCaller 时长施加 `GE_SemiAutoCooldown`，改走 GAS 原生 `CheckCooldown` 拦截连点；新增 native tag `Cooldown.Weapon.SemiAuto`；
-4. **资产重组与 UI**：开火 GA 蓝图（`BP_GA_SemiAuto` / `BP_GA_FullAuto`）迁入 `Content/GAS/Gameplay/Ability/Fire`，GE 统一归入 `Gameplay/Effect`；HUD 血条 `W_Healthbar` 升级为玩家状态面板 `Content/GAS/UI/Widget/W_PlayerStates`，`WBP_Overlay`、`BP_GASCharacter`、`GC_Fire_ThirdPerson`、`DA_Pistol` / `DA_Rifle` 同步更新；
-5. **代码清理**：`Retical` → `Reticle` 拼写修正（材质变量、动态实例、Getter 三处，配 `PropertyRedirects` 保资产引用）；`WeaponData` 属性分类整理（`Abilities` / `GripPoints` / `Combat|Damage`）；
-6. **下一步**：补完冲刺（接 Stamina 消耗）与角色的死亡 / 重生流程。
+1. **冲刺能力落地**：`GA_Dash_Base` 从骨架补成可用能力 —— 新增 `IA_Dash` 输入与 `GASCharacter::Input_Dash`；`UCombat::Initiate_Dash` 在**本机**算方向（服务器的 `GetLastMovementInputVector` 恒为零），套一层 `FScopedPredictionWindow` 后用 `TriggerAbilityFromGameplayEvent` 把方向塞进 TargetData 随激活一起上报，两端拿到同一个向量；`ActivateAbility` 从 payload 取方向（缺失时回落加速度 / 朝前），`UAbilityTask_ApplyRootMotionConstantForce` 跑 0.2 秒冲刺、结束时 `ClampVelocity` 保留冲出惯性；`CanActivateAbility` 加体力门槛（不足 30 不激活）与蹲下 / 死亡 / 冲刺中互斥；
+2. **cost 与 cooldown 改走 GAS 原生通道**：`GA_Dash_Base` 覆写 5.9 的 `const ApplyCooldown` / `ApplyCost`（旧名 `ApplyCooldownGameplayEffect` 在 5.9 已不存在于基类），由 `CommitAbility` 统一驱动，时长与数值都走 SetByCaller —— 冷却 `Cooldown.Dash`（`DashCooldownDuration`，默认 2 秒，GE 授予同名 tag 供 `CheckCooldown` 拦截），体力 `Data.Cost.Dash`（`DashCostStamina`，默认 -30）；新增 native tag `Event.Movement.Dash` / `Data.Cost.Dash`；
+3. **半自动首发射速修正**：`GA_SemiAuto` 的射击间隔改用 `ResolveWeaponData` 局部取值 —— 原来读 `CurrentWeaponData`，而该成员要到 `Super::ActivateAbility` 才赋值，导致首次激活走 0.25 兜底、换枪后第一发沿用上一把枪的射速；
+4. **★ GE 的 SetByCaller 键必须填 `DataTag`，`DataName` 不填标签**：5.9 的 `FSetByCallerFloat` 有两个字段 —— `DataTag`（tag 选择器）与已废弃的 `DataName`（FName），引擎求值是「`DataTag` 有效就用 tag，否则回落到 `DataName`」。C++ 侧 `SetSetByCallerMagnitude(FGameplayTag, 值)` 只写 `SetByCallerTagMagnitudes`，所以键一旦填在 `DataName` 里就永远查不到 —— magnitude 按 0 算、属性一点不动，只在 `LogGameplayEffects` 留一条 `magnitude had not yet been set by caller` 的 Error，从表现上极难定位；
+5. **新增 / 更新资产**：新增 `BP_GA_Dash`、`GE_DashCost`、`GE_DashCooldown`、`IA_Dash`；`BP_GASCharacter`、`IMC_GASInput`、`DA_Pistol` 同步更新；
+6. **下一步**：把 `AbilitySystemComponent` 从 `GASCharacter` 移植到 `PlayerState` —— 让 ASC 的生命周期跟着玩家（而不是跟着身体）走，为死亡 / 重生与换人铺路。
 
 历史版本说明见 [CHANGELOG.md](CHANGELOG.md)（索引）与 [Docs/Changelog/](Docs/Changelog/)（逐版本详情）。
 
@@ -28,7 +28,7 @@
 
 ## 技术栈
 
-- Unreal Engine 5.8（C++ 与蓝图混合开发）
+- Unreal Engine 5.9（C++ 与蓝图混合开发）
 - GameplayAbilitySystem：`AbilitySystemComponent` / `GameplayAbility` / `GameplayTag` / `GameplayEffect`
 - 增强输入（Enhanced Input）
 - 动画蓝图 + Property Access（线程安全更新，AnimGraph 在 worker thread 求值）

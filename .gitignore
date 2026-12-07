@@ -1,5 +1,5 @@
 # ============================================================
-# Unreal Engine 项目忽略规则 (UE 5.8)
+# Unreal Engine 项目忽略规则 (UE 5.9)
 # ============================================================
 
 # ---- 引擎生成的构建产物 ----
@@ -24,6 +24,7 @@ Build/
 .vs/
 .idea/
 *.lnk
+*.DotSettings.user
 
 # ---- 操作系统 / 杂项 ----
 Thumbs.db
@@ -35,5 +36,5 @@ desktop.ini
 # ---- 本机工具产物 / Office 临时锁文件 ----
 _dsh_tmp/
 _review_tmp/
-Overview/~$*
+Overview/
 Config/DefaultEditorPerProjectUserSettings.ini
