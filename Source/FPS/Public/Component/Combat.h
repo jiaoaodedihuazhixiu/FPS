@@ -1,4 +1,4 @@
-﻿// Copyright Druid Mechanics
+// Copyright Druid Mechanics
 
 #pragma once
 
@@ -8,6 +8,7 @@
 #include "Combat.generated.h"
 
 class AWeapon;
+class UAbilitySystemComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReticleChanged, UMaterialInstanceDynamic*, ReticleMaterial);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAmmoCounterChanged, UMaterialInstanceDynamic*, AmmoCounterMaterial,
@@ -63,6 +64,7 @@ public:
 	void SetIsAiming(bool IsAiming);
 	
 	void InitializeWeaponWidgets();
+
 	
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentWeapon)
@@ -72,6 +74,13 @@ private:
 	UFUNCTION()
 	void OnRep_CurrentWeapon(AWeapon* PrevWeapon);
 	
+	/**
+	 * ASC 访问的唯一出口。
+	 * 走 IAbilitySystemInterface 而不是 Owner->GetComponentByClass，所以不关心
+	 * ASC 到底挂在 Character 上还是 PlayerState 上 —— 改绑时这一处和全部调用点都不用动。
+	 */
+	UAbilitySystemComponent* GetOwnerASC() const;
+	
 	UPROPERTY(Transient, Replicated)
 	TArray<AWeapon*> InventoryWeapons;
 	
@@ -79,6 +88,5 @@ private:
 	TArray<TSubclassOf<AWeapon>> DefaultWeaponClass;
 	
 	AWeapon* SpawnWeapon(TSubclassOf<AWeapon> WeaponClass) const;
-	
 };
 

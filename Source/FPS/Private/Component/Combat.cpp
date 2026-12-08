@@ -4,6 +4,7 @@
 #include "Component/Combat.h"
 
 #include "AbilitySystemComponent.h"
+#include "AbilitySystemInterface.h"
 #include "AbilitySystem/GameplayAbilities/GA_Base.h"
 #include "Abilities/GameplayAbilityTargetTypes.h"
 #include "Character/GASCharacter.h"
@@ -36,6 +37,39 @@ void UCombat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 	DOREPLIFETIME(UCombat, bIsAiming);
 }
 
+/*
+ * 解析 Owner 身上的 ASC。
+ *
+ * 为什么不用 GetOwner()->GetComponentByClass<UAbilitySystemComponent>()：
+ *   那是把「ASC 是 Character 的组件」这件事硬编码进来了。ASC 一旦挪到 PlayerState，
+ *   这条路会静默返回 null（所有输入失效且不报错），比编译错误难查得多。
+ *
+ * 为什么走接口：
+ *   接口只约定「谁能把 ASC 给我」，不约定 ASC 挂在哪一层。
+ *   本阶段 AGASCharacter 返回自己的 ASC；改绑之后由它转发到 PlayerState，
+ *   这里和 5 个调用点都不需要改。
+ *
+ * 注意：IAbilitySystemInterface 是纯 C++ 接口（方法上不是 UFUNCTION），
+ *   引擎不会生成 IAbilitySystemInterface::Execute_GetAbilitySystemComponent()，
+ *   所以不能写成 IAbilitySystemInterface::GetAbilitySystemComponent(Actor)，
+ *   必须先在实例上 Cast 出接口指针，再通过箭头调用。
+ */
+UAbilitySystemComponent* UCombat::GetOwnerASC() const
+{
+	AActor* Owner = GetOwner();
+	if (!IsValid(Owner))
+	{
+		return nullptr;
+	}
+
+	if (IAbilitySystemInterface* ASI = Cast<IAbilitySystemInterface>(Owner))
+	{
+		return ASI->GetAbilitySystemComponent();
+	}
+
+	return nullptr;
+}
+
 void UCombat::Initiate_CycleWeapon()
 {
 	GEngine->AddOnScreenDebugMessage(
@@ -48,8 +82,8 @@ void UCombat::Initiate_CycleWeapon()
 
 void UCombat::Initiate_Dash()
 {
-	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
 	AGASCharacter* Character = Cast<AGASCharacter>(GetOwner());
+	UAbilitySystemComponent* ASC = GetOwnerASC();
 	if (!IsValid(ASC) || !IsValid(Character))
 	{
 		return;
@@ -97,7 +131,7 @@ void UCombat::Initiate_Dash()
 
 void UCombat::Initiate_Aim_Pressed()
 {
-	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
+	UAbilitySystemComponent* ASC = GetOwnerASC();
 	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputPressed((int32)EFPSInputID::Aim);
@@ -106,7 +140,7 @@ void UCombat::Initiate_Aim_Pressed()
 
 void UCombat::Initiate_Aim_Released()
 {
-	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
+	UAbilitySystemComponent* ASC = GetOwnerASC();
 	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputReleased((int32)EFPSInputID::Aim);
@@ -115,7 +149,7 @@ void UCombat::Initiate_Aim_Released()
 
 void UCombat::Initiate_Fire_Pressed()
 {
-	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
+	UAbilitySystemComponent* ASC = GetOwnerASC();
 	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputPressed((int32)EFPSInputID::Fire);
@@ -124,7 +158,7 @@ void UCombat::Initiate_Fire_Pressed()
 
 void UCombat::Initiate_Fire_Released()
 {
-	UAbilitySystemComponent* ASC = GetOwner()->GetComponentByClass<UAbilitySystemComponent>();
+	UAbilitySystemComponent* ASC = GetOwnerASC();
 	if (IsValid(ASC))
 	{
 		ASC->AbilityLocalInputReleased((int32)EFPSInputID::Fire);
@@ -142,7 +176,15 @@ void UCombat::EquipWeapon(AWeapon* WeaponToEquip)
 	CurrentWeapon = WeaponToEquip;
 	CurrentWeapon->AttachToOwingPawn();
 	
+	UWeaponData* WeaponData = GetCurrentWeapon()->WeaponData;
+	if (!WeaponData) { return; }
 	
+	for (TSubclassOf<UGA_Base> Ability : WeaponData->AbilitiesToGrant)
+	{
+		const int32 InputID = static_cast<int32>(Ability.GetDefaultObject()->InputID);
+		
+		GetOwnerASC()->GiveAbility(FGameplayAbilitySpec(Ability, 1, InputID));
+	}
 }
 
 void UCombat::SpawnInventoryWeapons()
@@ -229,4 +271,5 @@ AWeapon* UCombat::SpawnWeapon(TSubclassOf<AWeapon> WeaponClass) const
 	
 	return GetWorld()->SpawnActor<AWeapon>(WeaponClass, SpawnInfo);
 }
+
 

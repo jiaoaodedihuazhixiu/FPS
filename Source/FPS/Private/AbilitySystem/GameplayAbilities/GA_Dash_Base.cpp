@@ -53,15 +53,16 @@ bool UGA_Dash_Base::CanActivateAbility(const FGameplayAbilitySpecHandle Handle,
 		return false;
 	}
 	
-	const AGASCharacter* GASCharacter = Cast<AGASCharacter>(Character);
-	if (GASCharacter->AttributeSet)
+	const UBaseAttributeSet* Attribute = ActorInfo->AbilitySystemComponent->GetSet<UBaseAttributeSet>();
+	if (!Attribute)
 	{
-		if (GASCharacter->AttributeSet->GetStamina() < FMath::Abs(DashCostStamina))
-		{
-			return false;
-		}
+		return false;
 	}
-		
+	
+	if (Attribute->GetStamina() < FMath::Abs(DashCostStamina))
+	{
+		return false;
+	}
 	
 	return true;
 }
@@ -122,8 +123,14 @@ void UGA_Dash_Base::ActivateAbility(
 		return;
 	}
 	
-	AGASCharacter* GASCharacter = Cast<AGASCharacter>(Character);
-	float ClampVelocity = GASCharacter->AttributeSet->GetMaxWalkSpeed();
+	const UBaseAttributeSet* Attribute = ActorInfo->AbilitySystemComponent->GetSet<UBaseAttributeSet>();
+	if (!Attribute)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+	
+	float ClampVelocity = Attribute->GetMaxWalkSpeed();
 	
 	UAbilityTask_ApplyRootMotionConstantForce* DashTask = 
 		UAbilityTask_ApplyRootMotionConstantForce::ApplyRootMotionConstantForce(

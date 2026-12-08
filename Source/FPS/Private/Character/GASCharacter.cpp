@@ -12,6 +12,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/PlayerState/GASPlayerState.h"
 
 
 // Sets default values
@@ -48,13 +49,6 @@ AGASCharacter::AGASCharacter()
 	GetMesh()->bOwnerNoSee = true;
 	GetMesh()->bReceivesDecals = false;
 	
-	// Add the Ability System Component
-	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
-	AbilitySystemComponent->SetIsReplicated(true);
-	AbilitySystemComponent->SetReplicationMode(ASCReplicationMode);
-	
-	AttributeSet = CreateDefaultSubobject<UBaseAttributeSet>(FName("AttributeSet"));
-	
 	// Component for Combat
 	CombatComponent = CreateDefaultSubobject<UCombat>(TEXT("CombatComponent"));
 	CombatComponent->SetIsReplicated(true);
@@ -66,10 +60,7 @@ void AGASCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	if (!IsLocallyControlled())
-	{
-		AbilitySystemComponent->InitAbilityActorInfo(this, this);
-	}
+	
 	
 	FirstPersonCamera->SetFieldOfView(DefaultFieldOfView);
 	StartingAimRotation = FRotator(0.f, GetBaseAimRotation().Yaw, 0.f);
@@ -246,91 +237,45 @@ void AGASCharacter::Input_Fire_Released()
 	CombatComponent->Initiate_Fire_Released();
 }
 
-void AGASCharacter::GetAbilities()
-{
-	if (!AbilitySystemComponent) { return; }
-	if (!HasAuthority()) { return; }
-	
-	CurrentAbilities.Empty();
-	
-	if (StartAbilities.Num() > 0)
-	{
-		for (TSubclassOf<UGA_Base> Ability : StartAbilities)
-		{
-			if (Ability)
-			{
-				CurrentAbilities.AddUnique(Ability);
-			}
-		}
-	}
-	
-	if (!HasCurrentWeapon()) { return; }
-	
-	for (TSubclassOf<UGA_Base> Ability : CombatComponent->GetCurrentWeapon()->WeaponData->AbilitiesToGrant)
-	{
-		if (Ability)
-		{
-			CurrentAbilities.AddUnique(Ability);
-		}
-	}
-}
-
-void AGASCharacter::GrantAbilities()
-{
-	if (!AbilitySystemComponent) { return; }
-	if (!HasAuthority()) { return; }
-	if (CurrentAbilities.Num() == 0) { return; }
-	
-	for (TSubclassOf<UGA_Base> Ability : CurrentAbilities)
-	{
-		if (Ability)
-		{
-			// 从类默认对象(CDO)读取该技能蓝图里配置的 InputID，并强转为 int32
-			const int32 InputID = static_cast<int32>(Ability.GetDefaultObject()->InputID);
-
-			AbilitySystemComponent->GiveAbility(
-				FGameplayAbilitySpec(Ability, 1, InputID));
-		}
-	}
-}
-
-// return AbilitySystemComponent
-UAbilitySystemComponent* AGASCharacter::GetAbilitySystemComponent() const
-{
-	return AbilitySystemComponent;
-}
-
 void AGASCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	
-	if (AbilitySystemComponent)
-	{
-		AbilitySystemComponent->InitAbilityActorInfo(this, this);
-	}
+	InitAbilitySystemComponent();
 	
 	if (IsValid(CombatComponent))
 	{
 		CombatComponent->SpawnInventoryWeapons();
 	}
-	
-	GetAbilities();
-	GrantAbilities();
 }
 
 void AGASCharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 	
-	if (AbilitySystemComponent)
-	{
-		AbilitySystemComponent->InitAbilityActorInfo(this, this);
-	}
+	InitAbilitySystemComponent();
 	
 	if (CombatComponent)
 	{
 		CombatComponent->InitializeWeaponWidgets();
 	}
+}
+
+void AGASCharacter::InitAbilitySystemComponent()
+{
+	if (AGASPlayerState* PS = GetPlayerState<AGASPlayerState>())
+	{
+		if (UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent())
+		{
+			ASC->InitAbilityActorInfo(PS, this);
+		}
+	}
+}
+
+UAbilitySystemComponent* AGASCharacter::GetAbilitySystemComponent() const
+{
+	const AGASPlayerState* PS = GetPlayerState<AGASPlayerState>();
+	return PS ? PS->GetAbilitySystemComponent() : nullptr;
 }
 
 USkeletalMeshComponent* AGASCharacter::GetFirstPersonArms_Implementation() const
@@ -376,13 +321,13 @@ FRotator AGASCharacter::GetFixedRotation() const
 	return AimRotation;
 }
 
-TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetCurrentAbilities()
-{
-	return CurrentAbilities;
-}
-
-TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetStartAbilities()
-{
-	return StartAbilities;
-}
+// TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetCurrentAbilities()
+// {
+// 	return CurrentAbilities;
+// }
+//
+// TArray<TSubclassOf<UGA_Base>>& AGASCharacter::GetStartAbilities()
+// {
+// 	return StartAbilities;
+// }
 

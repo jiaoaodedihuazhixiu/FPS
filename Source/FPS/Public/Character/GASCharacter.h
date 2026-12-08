@@ -32,12 +32,6 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "First Person")
 	float DefaultFieldOfView = 105.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
-	UAbilitySystemComponent* AbilitySystemComponent;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities|Attributes")
-	TObjectPtr<UBaseAttributeSet> AttributeSet;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	UCombat* CombatComponent;
@@ -45,12 +39,13 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-	
-	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	virtual void PossessedBy(AController* NewController) override;
-
 	virtual void OnRep_PlayerState() override;
+	virtual void InitAbilitySystemComponent();
+	
+	/* 转发到 PlayerState 的 ASC（ADR-001 决策 4）：保持蓝图节点与 HUD 读数链零改动 */
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	
 	/* From IPlayerInterface */
 	virtual USkeletalMeshComponent* GetFirstPersonArms_Implementation() const override;
@@ -83,26 +78,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "FPS|TurnInPlace")
 	ETurnInPlaceEnum TurningStatus = ETurnInPlaceEnum::NoTurning;
 	
-	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
-	TArray<TSubclassOf<UGA_Base>>& GetCurrentAbilities();
-	
-	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
-	TArray<TSubclassOf<UGA_Base>>& GetStartAbilities();
-	
-	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
-	void GetAbilities();
-	
-	UFUNCTION(BlueprintCallable, Category = "FPS|Abilities")
-	void GrantAbilities();
-	
 	UPROPERTY(BlueprintAssignable)
 	FWeaponFirstReplicated OnWeaponFirstReplicated;
 	
 	bool HasWeaponFirstReplicated() const { return bWeaponFirstReplicated; }
-	
-protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
-	EGameplayEffectReplicationMode ASCReplicationMode = EGameplayEffectReplicationMode::Mixed;
 
 private:
 	UPROPERTY(VisibleAnywhere, Category = "First Person")
@@ -126,12 +105,6 @@ private:
 	
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_Dash;
-	
-	UPROPERTY(Transient)
-	TArray<TSubclassOf<UGA_Base>> CurrentAbilities;
-	
-	UPROPERTY(EditAnywhere, Category = "FPS|Abilities")
-	TArray<TSubclassOf<UGA_Base>> StartAbilities;
 	
 	/*  Functions  */
 	void Input_CycleWeapon();
