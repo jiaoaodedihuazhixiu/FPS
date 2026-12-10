@@ -10,6 +10,7 @@
 #include "Character/GASCharacter.h"
 #include "GameplayPrediction.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/PlayerState/GASPlayerState.h"
 #include "Tags/FPSTags.h"
 #include "Weapon/Weapon.h"
 
@@ -25,13 +26,13 @@ void UCombat::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	
+
 }
 
 void UCombat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	DOREPLIFETIME(UCombat, InventoryWeapons);
 	DOREPLIFETIME(UCombat, CurrentWeapon);
 	DOREPLIFETIME(UCombat, bIsAiming);
@@ -73,9 +74,9 @@ UAbilitySystemComponent* UCombat::GetOwnerASC() const
 void UCombat::Initiate_CycleWeapon()
 {
 	GEngine->AddOnScreenDebugMessage(
-		-1, 
-		5.f, 
-		FColor::Green, 
+		-1,
+		5.f,
+		FColor::Green,
 		TEXT("Initiate_CycleWeapon"),
 		false);
 }
@@ -109,6 +110,7 @@ void UCombat::Initiate_Dash()
 	}
 
 	/* 2. 把方向塞进 TargetData（借 LocationInfo 的 SourceLocation 传一个世界空间向量） */
+	//为了通过 FGameplayAbilityTargetDataHandle 进行多态管理和网络序列化，数据对象必须在堆上分配，必须用new
 	FGameplayAbilityTargetData_LocationInfo* DirectionData = new FGameplayAbilityTargetData_LocationInfo();
 	DirectionData->SourceLocation.LiteralTransform.SetLocation(Direction);
 
@@ -167,24 +169,74 @@ void UCombat::Initiate_Fire_Released()
 
 void UCombat::EquipWeapon(AWeapon* WeaponToEquip)
 {
+	if (!WeaponToEquip || WeaponToEquip == CurrentWeapon)
+	{
+		return;
+	}
+
+	/* 导致属性更改以触发OnRep函数 */
+	CurrentWeapon = WeaponToEquip;
+	CurrentWeapon->AttachToOwingPawn();
+
+	if (!GetOwner()->HasAuthority())
+	{
+		return;
+	}
+
+	GrantWeaponAbilities(WeaponToEquip);
+}
+
+void UCombat::GrantWeaponAbilities(AWeapon* WeaponToEquip)
+{
 	if (!WeaponToEquip)
 	{
 		return;
 	}
-	
-	/* 导致属性更改以触发OnRep函数 */
-	CurrentWeapon = WeaponToEquip;
-	CurrentWeapon->AttachToOwingPawn();
-	
-	UWeaponData* WeaponData = GetCurrentWeapon()->WeaponData;
-	if (!WeaponData) { return; }
-	
-	for (TSubclassOf<UGA_Base> Ability : WeaponData->AbilitiesToGrant)
+
+	if (!GetOwner()->HasAuthority())
 	{
-		const int32 InputID = static_cast<int32>(Ability.GetDefaultObject()->InputID);
-		
-		GetOwnerASC()->GiveAbility(FGameplayAbilitySpec(Ability, 1, InputID));
+		return;
 	}
+
+	RemoveWeaponAbilities();
+
+	UAbilitySystemComponent* ASC = GetOwnerASC();
+	if (!IsValid(ASC) || !IsValid(CurrentWeapon->WeaponData))
+	{
+		return;
+	}
+
+	for (TSubclassOf<UGA_Base> AbilityClass : CurrentWeapon->WeaponData->AbilitiesToGrant)
+	{
+		if (!AbilityClass)
+		{
+			continue;
+		}
+
+		const int32 InputID = static_cast<int32>(AbilityClass.GetDefaultObject()->InputID);
+
+		/* 记录来源武器 */
+		FGameplayAbilitySpec Spec(AbilityClass, 1, InputID);
+		Spec.SourceObject = CurrentWeapon;
+
+		/* GiveAbility(Spec) 返回的 FGameplayAbilitySpecHandle 存入 CurrentWeaponAbilityHandles */
+		CurrentWeaponAbilityHandles.Add(ASC->GiveAbility(Spec));
+	}
+}
+
+void UCombat::RemoveWeaponAbilities()
+{
+	UAbilitySystemComponent* ASC = GetOwnerASC();
+
+	if (IsValid(ASC))
+	{
+		for (const FGameplayAbilitySpecHandle& Handle : CurrentWeaponAbilityHandles)
+		{
+			ASC->ClearAbility(Handle);
+		}
+	}
+
+	CurrentWeaponAbilityHandles.Empty();
 }
 
 void UCombat::SpawnInventoryWeapons()
@@ -192,13 +244,13 @@ void UCombat::SpawnInventoryWeapons()
 	/* 因为此时在服务器端生成，
 	 * 在运行时如果开全客户端会生成DefaultWeaponClass里的所有武器*/
 	if (GetOwner()->GetLocalRole() < ROLE_Authority) return;
-	
+
 	for (TSubclassOf<AWeapon>& WeaponClass : DefaultWeaponClass)
 	{
 		AWeapon* NewWeapon = SpawnWeapon(WeaponClass);
 		InventoryWeapons.AddUnique(NewWeapon);
 	}
-	
+
 	if (InventoryWeapons.Num() > 0)
 	{
 		EquipWeapon(InventoryWeapons[0]);
@@ -245,7 +297,7 @@ void UCombat::InitializeWeaponWidgets()
 void UCombat::OnRep_CurrentWeapon(AWeapon* PrevWeapon)
 {
 	if (!IsValid(CurrentWeapon)) return;
-	
+
 	CurrentWeapon->AttachToOwingPawn();
 	IPlayerInterface::Execute_WeaponReplicated(GetOwner());
 	InitializeWeaponWidgets();
@@ -258,18 +310,16 @@ AWeapon* UCombat::SpawnWeapon(TSubclassOf<AWeapon> WeaponClass) const
 	{
 		return nullptr;
 	}
-	
+
 	if (OwningActor->GetLocalRole() < ROLE_Authority)
 	{
 		return nullptr;
 	}
-	
+
 	FActorSpawnParameters SpawnInfo;
 	SpawnInfo.Instigator = Cast<APawn>(OwningActor);
 	SpawnInfo.Owner = OwningActor;
 	SpawnInfo.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	
+
 	return GetWorld()->SpawnActor<AWeapon>(WeaponClass, SpawnInfo);
 }
-
-

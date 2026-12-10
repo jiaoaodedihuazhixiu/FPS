@@ -38,7 +38,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Movement_Dash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_SpawnBlock);
-
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Death);
 	// ------------------------------------------------------------------ 状态
 	// 用 ActivationOwnedTags 挂到 owner 身上：激活期间存在，能力结束自动摘掉
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Firing);
@@ -68,7 +68,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_SpawnBlock);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_SemiAuto);
-	
+
 	// ------------------------------------------------------------------ GameplayCue
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Fire_ThirdPerson);
 }

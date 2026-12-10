@@ -5,6 +5,7 @@
 
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
+#include "Tags/FPSTags.h"
 
 UBaseAttributeSet::UBaseAttributeSet()
 {
@@ -21,7 +22,7 @@ UBaseAttributeSet::UBaseAttributeSet()
 void UBaseAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	/*DOREPLIFETIME_CONDITION_NOTIFY宏是 UE 属性复制系统的"注册入口"——告诉引擎：
 	 *这个 UPROPERTY 要参与网络复制，
 	 *按什么条件复制，
@@ -34,7 +35,7 @@ void UBaseAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME_CONDITION_NOTIFY(UBaseAttributeSet, MaxWalkSpeed, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBaseAttributeSet, DamageMultiplier, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBaseAttributeSet, MaxDamageMultiplier, COND_None, REPNOTIFY_Always);
-	
+
 }
 
 /* GAMEPLAYATTRIBUTE_REPNOTIFY */
@@ -105,7 +106,7 @@ void UBaseAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, 
 void UBaseAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data)
 {
 	Super::PostGameplayEffectExecute(Data);
-	
+
 	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
 	{
 		SetHealth(GetHealth());
@@ -124,4 +125,22 @@ void UBaseAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMo
 	}
 }
 
+void UBaseAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
+	UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent();
+
+	if (Attribute == GetHealthAttribute()
+		&& GetHealth() <= 0.f
+		&& !ASC->HasMatchingGameplayTag(FPSTags::State_Dead))
+	{
+		FGameplayTagContainer DeathAbilityContainer;
+		DeathAbilityContainer.AddTag(FPSTags::Ability_Death);
+
+		if (ASC)
+		{
+			ASC->TryActivateAbilitiesByTag(DeathAbilityContainer);
+		}
+	}
+}

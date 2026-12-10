@@ -17,6 +17,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Movement_Dash,  "Ability.Movement.Dash",    "Dash");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Heal,           "Ability.Heal",             "Heal");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_SpawnBlock,     "Ability.SpawnBlock",       "Spawn block");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Death,		   "Ability.Death",			   "Death");
 
 	// ------------------------------------------------------------------ 状态
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Firing,    "State.Firing",    "Owner is currently firing");
