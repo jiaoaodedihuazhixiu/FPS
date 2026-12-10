@@ -12,6 +12,7 @@
 
 | 版本 | 日期 | 摘要 | 说明文件 |
 | --- | --- | --- | --- |
+| `FPS-v0.3.4` | 2026.12.10 | UI 初始化时序修正（PlayerState 就绪通知 + 一次性 HUD 初始化）；死亡检测 / GA_Death / GE_Death 与布娃娃、掉枪、死亡相机；完整重生链路（销毁旧 Pawn → PlayerStart → 新 Pawn → Reset GE）；基础技能授予修正；武器技能改由 SpecHandle 授予与清除，避免 Fire / Aim 残留和重复授予；UI 基础类与命名重定向整理；下一步完善换弹并增加耐力自动回复 GE | [FPS-v0.3.4](Docs/Changelog/FPS-v0.3.4.md) |
 | `FPS-v0.3.3` | 2026.12.08 | ASC 归属迁移（ADR-001 落地第 1–4 步）：ASC / AttributeSet 迁到新建的 `GASPlayerState`（Mixed 复制，`OwnerActor` 与 `AvatarActor` 正式分离），`StartAbilities` 随 PS 生命周期授予一次，武器能力改走 `EquipWeapon` 装备事件；`UCombat` 统一 `GetOwnerASC` 接口出口（5 处切换）；**★ `GetComponentByClass<ASC>` 迁移后静默返回 null 不报错**；已知问题：客户端 UI 属性读数异常，下版本按 Widget / WidgetController / HUD 三层重构解决；死亡重生顺延 | [FPS-v0.3.3](Docs/Changelog/FPS-v0.3.3.md) |
 | `FPS-v0.3.2` | 2026.12.07 | 冲刺能力落地（本机算方向经 TargetData 随激活上报 + RootMotion 位移 + 体力门槛）；cost / cooldown 改走 5.9 原生 `ApplyCooldown` / `ApplyCost` 覆写，数值全走 SetByCaller（`Cooldown.Dash` / `Data.Cost.Dash`）；半自动首发射速修正（`ResolveWeaponData`）；**★ GE 的 SetByCaller 键必须填 `DataTag`，`DataName` 不填标签**，填错则 magnitude 静默按 0 算；下一步 ASC 移植到 PlayerState | [FPS-v0.3.2](Docs/Changelog/FPS-v0.3.2.md) |
 | `FPS-v0.3.1` | 2026.12.06 | 属性集重构（BaseAttributeSet 四组八属性：Health / Stamina / WalkSpeed / DamageMultiplier，PreAttributeChange 钳制 + 复制回写）；伤害结算链路（FireOnce 命中后 ApplyDamageEffect，DamagePerAmmo 经 SetByCaller 写 Data.Damage）；半自动射速冷却（GE_SemiAutoCooldown + Cooldown.Weapon.SemiAuto，走原生 CheckCooldown）；HUD 血条升级 W_PlayerStates；Reticle 拼写修正；下一步冲刺耗耐力 + 死亡重生 | [FPS-v0.3.1](Docs/Changelog/FPS-v0.3.1.md) |
