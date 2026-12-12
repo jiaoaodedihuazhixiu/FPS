@@ -37,8 +37,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Ammo, Category = "FPS|Ammo")
 	int32 AmmoInMag = 0;
 	
-	UFUNCTION()
-	void OnRep_Ammo();
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentReserveAmmo, Category = "FPS|Ammo")
+	int32 CurrentReserveAmmo = 0;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|Ammo")
 	int32 MagCapacity = 0;
@@ -46,9 +46,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|Ammo")
 	int32 StartingAmmo = 0;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|Ammo")
+	int32 MaxReserveAmmo = 0;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|Ammo")
+	int32 MaxReserveMags = 3;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "FPS|Ammo")
+	int32 StartingReserveAmmo = 0;
+	
+	UFUNCTION()
+	void OnRep_Ammo();
+	
+	UFUNCTION()
+	void OnRep_CurrentReserveAmmo();
+	
 	bool HasAmmo() const { return AmmoInMag > 0; }
 	void NotifyAmmoChanged();
 	void ConsumeAmmo();               // 只在服务器调
+	
+	bool CanReload();
+	int32 CommitReload();
 	
 	void AttachToOwingPawn();
 	

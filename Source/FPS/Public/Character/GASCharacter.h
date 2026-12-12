@@ -130,10 +130,15 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_Dash;
+	
+	UPROPERTY(EditAnywhere, Category = "FPS|Input")
+    TObjectPtr<UInputAction> IA_Reload;
+
 
 	/*  Functions  */
 	void Input_CycleWeapon();
 	void Input_Dash();
+	void Input_Reload();
 	void Input_Aim_Pressed();
 	void Input_Aim_Released();
 	void Input_Fire_Pressed();

@@ -55,7 +55,7 @@ void UShootReticle::NativeOnInitialized()
 
 void UShootReticle::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
-	Super::NativeOnInitialized();
+	Super::NativeTick(MyGeometry, InDeltaTime);
 }
 
 void UShootReticle::OnPossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)

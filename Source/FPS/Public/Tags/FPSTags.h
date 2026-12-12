@@ -35,10 +35,12 @@ namespace FPSTags
 	// 挂在 FGameplayAbilitySpec 上当身份用，可以被 ASC->TryActivateAbilitiesByTag 命中
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Fire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Aim);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Reload);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Movement_Dash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_SpawnBlock);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Death);
+	
 	// ------------------------------------------------------------------ 状态
 	// 用 ActivationOwnedTags 挂到 owner 身上：激活期间存在，能力结束自动摘掉
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Firing);
@@ -46,7 +48,6 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dashing);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Healing);
 
 	// ------------------------------------------------------------------ 事件
 	// AnimNotify 里 SendGameplayEventToActor 发，能力里 WaitGameplayEvent 收

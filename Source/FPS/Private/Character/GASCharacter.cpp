@@ -308,6 +308,7 @@ void AGASCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	CombatInputComponent->BindAction(IA_Fire, ETriggerEvent::Started, this, &AGASCharacter::Input_Fire_Pressed);
 	CombatInputComponent->BindAction(IA_Fire, ETriggerEvent::Completed,this, &AGASCharacter::Input_Fire_Released);
 	CombatInputComponent->BindAction(IA_Dash, ETriggerEvent::Started, this, &AGASCharacter::Input_Dash);
+	CombatInputComponent->BindAction(IA_Reload, ETriggerEvent::Started, this, &AGASCharacter::Input_Reload);
 }
 
 /*  只作为转发函数调用CombatComponent里的Initiate函数  */
@@ -319,6 +320,11 @@ void AGASCharacter::Input_CycleWeapon()
 void AGASCharacter::Input_Dash()
 {
 	CombatComponent->Initiate_Dash();
+}
+
+void AGASCharacter::Input_Reload()
+{
+	CombatComponent->Initiate_Reload();
 }
 
 void AGASCharacter::Input_Aim_Pressed()

@@ -42,6 +42,7 @@ void AWeapon::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLif
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 	DOREPLIFETIME(AWeapon, AmmoInMag);
+	DOREPLIFETIME_CONDITION(AWeapon, CurrentReserveAmmo, COND_OwnerOnly);
 }
 
 void AWeapon::OnRep_Instigator()
@@ -72,15 +73,12 @@ UMaterialInstanceDynamic* AWeapon::GetAmmoCounterDynamicMaterialInstance()
 
 void AWeapon::OnRep_Ammo()
 {
-	APawn* OwningCharacter = GetInstigator();
-	if (!IsValid(OwningCharacter))	{ return; }
-	
-	if (UCombat* Combat = UCombat::FindCombat(OwningCharacter))
-	{
-		Combat->OnAmmoCounterChanged.Broadcast(
-			GetAmmoCounterDynamicMaterialInstance(),
-			AmmoInMag, MagCapacity);
-	}
+	NotifyAmmoChanged();
+}
+
+void AWeapon::OnRep_CurrentReserveAmmo()
+{
+	NotifyAmmoChanged();
 }
 
 void AWeapon::AttachToOwingPawn()
@@ -269,12 +267,21 @@ void AWeapon::SetMeshVisibility(APawn* OwningPawn)
 void AWeapon::NotifyAmmoChanged()
 {
 	APawn* OwningCharacter = GetInstigator();
-	if (!IsValid(OwningCharacter)) { return; }
+	if (!IsValid(OwningCharacter))
+	{
+		return;
+	}
 
 	if (UCombat* Combat = UCombat::FindCombat(OwningCharacter))
 	{
 		Combat->OnAmmoCounterChanged.Broadcast(
-			GetAmmoCounterDynamicMaterialInstance(), AmmoInMag, MagCapacity);
+			GetAmmoCounterDynamicMaterialInstance(),
+			AmmoInMag,
+			MagCapacity);
+		
+		Combat->OnCurrentReserveAmmoChanged.Broadcast(
+			CurrentReserveAmmo,
+			AmmoInMag);
 	}
 }
 
@@ -287,6 +294,31 @@ void AWeapon::ConsumeAmmo()
 	}
 }
 
+bool AWeapon::CanReload()
+{
+	return (MagCapacity > 0 && 
+			AmmoInMag < MagCapacity && 
+			CurrentReserveAmmo > 0);
+}
+
+int32 AWeapon::CommitReload()
+{
+	if (!HasAuthority() || !CanReload())
+	{
+		return 0;
+	}
+	
+	const int32 UsedAmmo = MagCapacity - AmmoInMag;
+	const int32 AmmoToReload = FMath::Min(UsedAmmo, CurrentReserveAmmo);
+	
+	AmmoInMag += AmmoToReload;
+	CurrentReserveAmmo -= AmmoToReload;
+	
+	NotifyAmmoChanged();
+	
+	return AmmoToReload;
+}
+
 // Called when the game starts or when spawned
 void AWeapon::BeginPlay()
 {
@@ -294,7 +326,10 @@ void AWeapon::BeginPlay()
 	
 	if (HasAuthority() && WeaponData)
 	{
-		AmmoInMag = WeaponData ? MagCapacity : 0;
+		AmmoInMag = MagCapacity;
+		MaxReserveAmmo = MagCapacity * MaxReserveMags;
+		CurrentReserveAmmo = FMath::Clamp(StartingReserveAmmo, 0, MaxReserveAmmo);
+		NotifyAmmoChanged();
 	}
 	
 	/*

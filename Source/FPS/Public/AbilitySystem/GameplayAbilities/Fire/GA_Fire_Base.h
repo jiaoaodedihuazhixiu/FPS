@@ -76,6 +76,7 @@ protected:
 	void PlayFirstPersonPresentationLayer(const FHitResult& Hit);
 	void PlayThirdPersonPresentationLayer(const FHitResult& Hit);
 	
+	// 用于子类重写
 	virtual void PlayFirstPersonMontage();
 	virtual void EndFirstPersonMontage();
 	

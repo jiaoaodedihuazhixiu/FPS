@@ -14,7 +14,6 @@
 AGASPlayerController::AGASPlayerController()
 {
 	bReplicates = true;
-
 }
 
 void AGASPlayerController::BeginPlay()

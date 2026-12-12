@@ -32,7 +32,7 @@ void UCombat::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 void UCombat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
+	
 	DOREPLIFETIME(UCombat, InventoryWeapons);
 	DOREPLIFETIME(UCombat, CurrentWeapon);
 	DOREPLIFETIME(UCombat, bIsAiming);
@@ -129,6 +129,18 @@ void UCombat::Initiate_Dash()
 		FPSTags::Event_Movement_Dash.GetTag(),
 		&Payload,
 		*ASC);
+}
+
+void UCombat::Initiate_Reload()
+{
+	UAbilitySystemComponent* ASC = GetOwnerASC();
+	if (IsValid(ASC)
+		&& IsValid(CurrentWeapon)
+		&& CurrentWeapon->CanReload())
+	{
+		ASC->AbilityLocalInputPressed(
+			static_cast<int32>(EFPSInputID::Reload));
+	}
 }
 
 void UCombat::Initiate_Aim_Pressed()
@@ -289,8 +301,12 @@ void UCombat::InitializeWeaponWidgets()
 	{
 		OnReticleChanged.Broadcast(CurrentWeapon->GetReticleDynamicMaterialInstance());
 		OnAmmoCounterChanged.Broadcast(
-	CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),
-	CurrentWeapon->AmmoInMag, CurrentWeapon->MagCapacity);
+			CurrentWeapon->GetAmmoCounterDynamicMaterialInstance(),
+			CurrentWeapon->AmmoInMag,
+			CurrentWeapon->MagCapacity);
+		OnCurrentReserveAmmoChanged.Broadcast(
+			CurrentWeapon->CurrentReserveAmmo,
+			CurrentWeapon->AmmoInMag);
 	}
 }
 

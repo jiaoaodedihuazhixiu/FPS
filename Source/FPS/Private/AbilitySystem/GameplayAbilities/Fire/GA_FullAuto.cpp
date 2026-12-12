@@ -47,6 +47,7 @@ void UGA_FullAuto::PlayFirstPersonMontage()
 	Super::PlayFirstPersonMontage();
 	
 	/* 全自动需要射速来调整蒙太奇速率 */
+	bIsLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
 	if (bIsLocallyControlled)
 	{
 		UAnimMontage* FireMontage = CurrentWeaponData ? CurrentWeaponData->FirstPersonMontages.FireMontage: nullptr;
@@ -64,6 +65,7 @@ void UGA_FullAuto::EndFirstPersonMontage()
 {
 	Super::EndFirstPersonMontage();
 	
+	bIsLocallyControlled = CurrentActorInfo && CurrentActorInfo->IsLocallyControlled();
 	if (bIsLocallyControlled)
 	{
 		UAnimMontage* FireMontage = CurrentWeaponData ? CurrentWeaponData->FirstPersonMontages.FireMontage: nullptr;

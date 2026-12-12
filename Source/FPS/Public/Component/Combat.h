@@ -11,8 +11,12 @@ class AWeapon;
 class UAbilitySystemComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FReticleChanged, UMaterialInstanceDynamic*, ReticleMaterial);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAmmoCounterChanged, UMaterialInstanceDynamic*, AmmoCounterMaterial,
-                                     int32, RoundCurrent, int32, RoundMax);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
+	FAmmoCounterChanged,
+	UMaterialInstanceDynamic*, AmmoCounterMaterial,
+	int32, RoundCurrent,
+	int32, RoundMax);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FCurrentReserveAmmoChanged, int32, RoundsInReserve, int32, RoundsInWeapon);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class FPS_API UCombat : public UActorComponent
@@ -31,6 +35,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FAmmoCounterChanged OnAmmoCounterChanged;
+	
+	UPROPERTY(BlueprintAssignable)
+	FCurrentReserveAmmoChanged OnCurrentReserveAmmoChanged;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
@@ -39,6 +46,7 @@ public:
 	/*  战斗输入的入口，在这里面实现真正逻辑  */
 	void Initiate_CycleWeapon();
 	void Initiate_Dash();
+	void Initiate_Reload();
 	void Initiate_Aim_Pressed();
 	void Initiate_Aim_Released();
 	void Initiate_Fire_Pressed();
@@ -65,8 +73,7 @@ public:
 	void SetIsAiming(bool IsAiming);
 
 	void InitializeWeaponWidgets();
-
-
+	
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentWeapon)
 	TObjectPtr<AWeapon> CurrentWeapon;

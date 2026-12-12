@@ -55,7 +55,7 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> MoveAction;
-
+	
 	void Input_Jump();
 	void Input_Crouch();
 	void Input_Look(const FInputActionValue& InputActionValue);

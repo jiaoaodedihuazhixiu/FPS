@@ -23,6 +23,7 @@ UGA_Aim_Base::UGA_Aim_Base()
 	
 	ActivationBlockedTags.AddTag(FPSTags::State_Dashing);
 	ActivationBlockedTags.AddTag(FPSTags::State_Dead);
+	ActivationBlockedTags.AddTag(FPSTags::State_Reloading);
 }
 
 bool UGA_Aim_Base::CanActivateAbility(
