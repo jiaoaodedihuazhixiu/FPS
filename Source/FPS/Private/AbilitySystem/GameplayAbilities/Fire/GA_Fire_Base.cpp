@@ -28,6 +28,7 @@ UGA_Fire_Base::UGA_Fire_Base()
 	ActivationBlockedTags.AddTag(FPSTags::State_Dashing.GetTag());
 	ActivationBlockedTags.AddTag(FPSTags::State_Dead.GetTag());
 	ActivationBlockedTags.AddTag(FPSTags::State_Reloading.GetTag());
+	ActivationBlockedTags.AddTag(FPSTags::State_Cycling.GetTag());
 }
 
 bool UGA_Fire_Base::CanActivateAbility(
@@ -84,21 +85,6 @@ void UGA_Fire_Base::ActivateAbility(
 	UAbilityTask_WaitInputRelease* ReleaseTask =
 		UAbilityTask_WaitInputRelease::WaitInputRelease(this, /*bTestAlreadyReleased=*/true);
 	
-	/* 
-	 * WaitReleased
-	 * 这个任务等的不是 Enhanced Input 的 Completed，而是 ASC 的通用复制事件 InputReleased。
-	 * 唯一合法的触发路径是：ASC->AbilityLocalInputReleased(InputID)
-	 *     AbilityLocalInputReleased
-	 *         → InvokeReplicatedEvent(EAbilityGenericReplicatedEvent::InputReleased)
-	 *         → 本任务注册在 AbilityReplicatedEventDelegate 上的 OnReleaseCallback
-	 *         → OnRelease(TimeHeld)
-	 * 所以 GA 的 spec 必须带 InputID，且按键要经 ASC 转发（见 UCombat::Initiate_Fire_*）。
-	 * 靠蓝图 TryActivateAbility / SendGameplayEvent 激活的话，这条链根本不会被踩到。
-	 *
-	 * bTestAlreadyReleased = true：激活瞬间若 Spec->InputPressed 已经是 false
-	 * （说明这次不是"按住"触发的），任务立刻回调，效果退化成"打一发就结束"，
-	 * 而不是把 State.Firing 卡在身上等一个永远不来的松手。
-	 */
 	if (ReleaseTask)
 	{
 		ReleaseTask->OnRelease.AddDynamic(this, &UGA_Fire_Base::OnInputReleased);
@@ -134,10 +120,8 @@ void UGA_Fire_Base::FireOnce()
 	// ①
 	// 弹药不够 → StopFire() + EndAbility，直接 return
 	// 开火本身不再使用CommitCost, 但还会沿用Cooldown
-	
 	if (!CurrentWeapon->HasAmmo())
 	{
-		// TODO: 本地端播 DryFire 音效（Event.Weapon.DryFire）
 		StopFire();
 		return;
 	}
@@ -234,6 +218,7 @@ void UGA_Fire_Base::PlayFirstPersonPresentationLayer(const FHitResult& Hit)
 
 void UGA_Fire_Base::PlayThirdPersonPresentationLayer(const FHitResult& Hit)
 {
+	/* 通过 GameplayCue.Fire.ThirdPerson 多播给所有机器，播放第三人称蒙太奇和 FireEffect */
 	UAbilitySystemComponent* ASC = CurrentActorInfo ? CurrentActorInfo->AbilitySystemComponent.Get() : nullptr;
 	if (!ASC) { return; }
 	

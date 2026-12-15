@@ -19,11 +19,12 @@ UGA_Aim_Base::UGA_Aim_Base()
 	/* Tags */
 	SetAssetTags(FGameplayTagContainer(FPSTags::Ability_Weapon_Aim.GetTag()));
 
-	ActivationOwnedTags.AddTag(FPSTags::State_Aiming);
+	ActivationOwnedTags.AddTag(FPSTags::State_Aiming.GetTag());
 	
-	ActivationBlockedTags.AddTag(FPSTags::State_Dashing);
-	ActivationBlockedTags.AddTag(FPSTags::State_Dead);
-	ActivationBlockedTags.AddTag(FPSTags::State_Reloading);
+	ActivationBlockedTags.AddTag(FPSTags::State_Dashing.GetTag());
+	ActivationBlockedTags.AddTag(FPSTags::State_Dead.GetTag());
+	ActivationBlockedTags.AddTag(FPSTags::State_Reloading.GetTag());
+	ActivationBlockedTags.AddTag(FPSTags::State_Cycling.GetTag());
 }
 
 bool UGA_Aim_Base::CanActivateAbility(

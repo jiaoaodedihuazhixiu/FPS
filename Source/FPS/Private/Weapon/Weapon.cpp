@@ -3,6 +3,8 @@
 
 #include "Weapon/Weapon.h"
 
+#include "Animation/AnimInstance.h"
+
 #include "KismetTraceUtils.h"
 #include "Character/GASCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -93,7 +95,6 @@ void AWeapon::AttachToOwingPawn()
 	
 	if (!IsValid(WeaponData))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s: WeaponData 未配置，跳过挂点"), *GetName());
 		return;
 	}
 	
@@ -108,6 +109,31 @@ void AWeapon::AttachToOwingPawn()
 	if (CharacterThirdPersonMesh)
 	{
 		ThirdPersonMesh->AttachToComponent(CharacterThirdPersonMesh, FAttachmentTransformRules::KeepRelativeTransform, AttachSocketName);
+	}
+}
+
+void AWeapon::DetachFromOwingPawn()
+{
+	if (IsValid(FirstPersonMesh))
+	{
+		if (UAnimInstance* AnimInstance = FirstPersonMesh->GetAnimInstance())
+		{
+			AnimInstance->StopAllMontages(0.1f);
+		}
+
+		FirstPersonMesh->DetachFromComponent(FDetachmentTransformRules::KeepRelativeTransform);
+		FirstPersonMesh->SetHiddenInGame(true);
+	}
+
+	if (IsValid(ThirdPersonMesh))
+	{
+		if (UAnimInstance* AnimInstance = ThirdPersonMesh->GetAnimInstance())
+		{
+			AnimInstance->StopAllMontages(0.1f);
+		}
+
+		ThirdPersonMesh->DetachFromComponent(FDetachmentTransformRules::KeepRelativeTransform);
+		ThirdPersonMesh->SetHiddenInGame(true);
 	}
 }
 

@@ -34,8 +34,6 @@ protected:
 	virtual void PlayThirdPersonMontage();
 	virtual void PlayWeaponMontage(USkeletalMeshComponent* WeaponMesh);
 
-	void OnFirstPersonMontageEnded(UAnimMontage* EndedMontage, bool bInterrupted);
-
 	UFUNCTION()
 	void OnServerReloadCompleted();
 

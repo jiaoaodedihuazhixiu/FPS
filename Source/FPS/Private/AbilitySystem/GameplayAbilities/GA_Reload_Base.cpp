@@ -24,6 +24,7 @@ UGA_Reload_Base::UGA_Reload_Base()
 
 	ActivationBlockedTags.AddTag(FPSTags::State_Dashing.GetTag());
 	ActivationBlockedTags.AddTag(FPSTags::State_Dead.GetTag());
+	ActivationBlockedTags.AddTag(FPSTags::State_Cycling.GetTag());
 	
 	CancelAbilitiesWithTag.AddTag(FPSTags::Ability_Weapon_Fire.GetTag());
 	CancelAbilitiesWithTag.AddTag(FPSTags::Ability_Weapon_Aim.GetTag());
@@ -58,7 +59,6 @@ void UGA_Reload_Base::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
                                       const FGameplayEventData* TriggerEventData)
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
-	
 
 	// 缓存本次 ReloadingWeapon
 	const FGameplayAbilitySpec* Spec = GetCurrentAbilitySpec();
@@ -95,6 +95,37 @@ void UGA_Reload_Base::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 void UGA_Reload_Base::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
+	// 服务器可能在第一人称 Montage 自然结束前提交换弹并结束 GA。
+	// 客户端收到结束复制后，主动混出残余的第一人称动画。
+	if (CurrentActorInfo && CurrentActorInfo->IsLocallyControlled())
+	{
+		UAnimMontage* Montage = ReloadingWeaponData
+			? ReloadingWeaponData->FirstPersonMontages.ReloadMontage
+			: nullptr;
+		USkeletalMeshComponent* Mesh = CurrentActorInfo->AvatarActor.IsValid()
+			? IPlayerInterface::Execute_GetFirstPersonArms(CurrentActorInfo->AvatarActor.Get())
+			: nullptr;
+		UAnimInstance* AnimInstance = Mesh ? Mesh->GetAnimInstance() : nullptr;
+
+		if (IsValid(Montage) && AnimInstance && AnimInstance->Montage_IsPlaying(Montage))
+		{
+			AnimInstance->Montage_Stop(0.1f, Montage);
+		}
+
+		UAnimMontage* WeaponMontage = ReloadingWeaponData
+			? ReloadingWeaponData->WeaponMontages.ReloadMontage
+			: nullptr;
+		USkeletalMeshComponent* WeaponMesh = IsValid(ReloadingWeapon)
+			? ReloadingWeapon->GetFirstPersonMesh()
+			: nullptr;
+		UAnimInstance* WeaponAnimInstance = WeaponMesh ? WeaponMesh->GetAnimInstance() : nullptr;
+
+		if (IsValid(WeaponMontage) && WeaponAnimInstance && WeaponAnimInstance->Montage_IsPlaying(WeaponMontage))
+		{
+			WeaponAnimInstance->Montage_Stop(0.1f, WeaponMontage);
+		}
+	}
+
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -105,33 +136,20 @@ void UGA_Reload_Base::PlayFirstPersonMontage()
 	USkeletalMeshComponent* WeaponMesh = ReloadingWeapon->GetFirstPersonMesh();
 	UAnimInstance* AnimInstance = Mesh ? Mesh->GetAnimInstance() : nullptr;
 	
+	// 第一人称仅作表现。播放失败不影响服务器完成换弹。
 	if (!Montage || !AnimInstance || !WeaponMesh)
 	{
-		if (!HasAuthority(&CurrentActivationInfo))
-		{
-			EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		}
 		return;
 	}
 	
 	if (AnimInstance->Montage_Play(Montage) <= 0.f)
 	{
-		if (!HasAuthority(&CurrentActivationInfo))
-		{
-			EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		}
 		return;
 	}
 
 	PlayWeaponMontage(WeaponMesh);
 
-	// 主机的第一人称仅作表现，由服务器第三人称 Montage 控制 GA。
-	if (!HasAuthority(&CurrentActivationInfo))
-	{
-		FOnMontageEnded EndDelegate;
-		EndDelegate.BindUObject(this, &UGA_Reload_Base::OnFirstPersonMontageEnded);
-		AnimInstance->Montage_SetEndDelegate(EndDelegate, Montage);
-	}
+	// 不绑定第一人称结束回调。GA 统一由服务器 CommitReload 后结束并复制到客户端。
 }
 
 void UGA_Reload_Base::PlayThirdPersonMontage()
@@ -166,22 +184,6 @@ void UGA_Reload_Base::PlayThirdPersonMontage()
 	Task->ReadyForActivation();
 
 	PlayWeaponMontage(ReloadingWeapon->GetThirdPersonMesh());
-}
-
-void UGA_Reload_Base::OnFirstPersonMontageEnded(UAnimMontage* EndedMontage, bool bInterrupted)
-{
-	if (!IsActive() || !IsValid(ReloadingWeaponData))
-	{
-		return;
-	}
-
-	const UAnimMontage* ExpectedMontage = ReloadingWeaponData->FirstPersonMontages.ReloadMontage;
-	if (EndedMontage != ExpectedMontage)
-	{
-		return;
-	}
-
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, bInterrupted);
 }
 
 void UGA_Reload_Base::OnServerReloadCompleted()

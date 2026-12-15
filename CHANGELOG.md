@@ -12,6 +12,7 @@
 
 | 版本 | 日期 | 摘要 | 说明文件 |
 | --- | --- | --- | --- |
+| `FPS-v0.3.6` | 2026.12.15 | GAS 武器切换闭环：滚轮轴输入经 payload 触发 LocalPredicted `GA_CycleWeapon`；按复制库存中 `CurrentWeapon` 的实际索引循环选枪（修复第二次切换失效）；服务器权威换装、旧武器技能移除 / 新武器技能授予；客户端预测不主动 `EndAbility`，由服务器第三人称 Equip 蒙太奇驱动生命周期并复制结束（修复客户端第一 / 第三人称动画丢失）；`EquipWeapon()` 主动刷新 UI（修复预测端 RepNotify 被跳过导致切枪后 UI 不更新）；Fire / Aim / Reload 增加 `State.Cycling` 互斥；换弹统一为服务器驱动结束；下一步 `GE_RecoverStamina`、场景随机刷枪 / 拾取补充备弹与武器射线检测 TargetData 规范化 | [FPS-v0.3.6](Docs/Changelog/FPS-v0.3.6.md) |
 | `FPS-v0.3.5` | 2026.12.12 | GAS 换弹闭环（输入 → 双端蒙太奇 → 服务器 CommitReload → 复制 → UI）；弹匣 / 备弹数据模型与 OwnerOnly 复制；新增 ReserveAmmo 独立“弹匣数／备弹数”控件；统一弹药通知并修复服务器初始 30/0；Fire / Aim / Reload 状态互斥；下一步武器切换，随后 GE_RecoverStamina 与弹药拾取收尾 v0.3.x，再进入元素设计 | [FPS-v0.3.5](Docs/Changelog/FPS-v0.3.5.md) |
 | `FPS-v0.3.4` | 2026.12.10 | UI 初始化时序修正（PlayerState 就绪通知 + 一次性 HUD 初始化）；死亡检测 / GA_Death / GE_Death 与布娃娃、掉枪、死亡相机；完整重生链路（销毁旧 Pawn → PlayerStart → 新 Pawn → Reset GE）；基础技能授予修正；武器技能改由 SpecHandle 授予与清除，避免 Fire / Aim 残留和重复授予；UI 基础类与命名重定向整理；下一步完善换弹并增加耐力自动回复 GE | [FPS-v0.3.4](Docs/Changelog/FPS-v0.3.4.md) |
 | `FPS-v0.3.3` | 2026.12.08 | ASC 归属迁移（ADR-001 落地第 1–4 步）：ASC / AttributeSet 迁到新建的 `GASPlayerState`（Mixed 复制，`OwnerActor` 与 `AvatarActor` 正式分离），`StartAbilities` 随 PS 生命周期授予一次，武器能力改走 `EquipWeapon` 装备事件；`UCombat` 统一 `GetOwnerASC` 接口出口（5 处切换）；**★ `GetComponentByClass<ASC>` 迁移后静默返回 null 不报错**；已知问题：客户端 UI 属性读数异常，下版本按 Widget / WidgetController / HUD 三层重构解决；死亡重生顺延 | [FPS-v0.3.3](Docs/Changelog/FPS-v0.3.3.md) |

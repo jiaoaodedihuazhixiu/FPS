@@ -130,7 +130,7 @@ void UGA_Dash_Base::ActivateAbility(
 		return;
 	}
 	
-	float ClampVelocity = Attribute->GetMaxWalkSpeed();
+	float ClampedVelocity = Attribute->GetMaxWalkSpeed();
 	
 	UAbilityTask_ApplyRootMotionConstantForce* DashTask = 
 		UAbilityTask_ApplyRootMotionConstantForce::ApplyRootMotionConstantForce(
@@ -143,7 +143,7 @@ void UGA_Dash_Base::ActivateAbility(
 			nullptr,                                        // StrengthOverTime 曲线（可挂曲线做前快后慢）
 			ERootMotionFinishVelocityMode::ClampVelocity,  // 结束时保留速度，冲出惯性
 			FVector::ZeroVector,
-			ClampVelocity,
+			ClampedVelocity,
 			false                                           // bEnableGravity
 		);
 	

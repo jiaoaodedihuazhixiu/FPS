@@ -8,104 +8,123 @@
 
 当前项目已经包含以下主要系统：
 
-1. **第一人称角色与控制**：第一人称相机、手臂与第三人称 Mesh 分离；Enhanced Input 支持移动、视角、跳跃、蹲伏、开火、瞄准、换弹与冲刺；
-2. **武器、射击与换弹**：武器 Actor 管理第一 / 第三人称网格、挂载、弹匣 / 备弹与武器数据；GAS 开火框架支持半自动与全自动模式，包含射线检测、服务器伤害结算、射速限制、蒙太奇、枪口与命中表现；GAS 换弹框架包含双端蒙太奇、服务器结算与弹药复制；
-3. **GAS 能力与属性**：瞄准、冲刺、死亡等能力统一使用 `UGA_Base`；`BaseAttributeSet` 包含 Health / Stamina / WalkSpeed / DamageMultiplier 四组属性，GameplayEffect 负责伤害、消耗、冷却和重生属性重置；
+1. **第一人称角色与控制**：第一人称相机、手臂与第三人称 Mesh 分离；Enhanced Input 支持移动、视角、跳跃、蹲伏、开火、瞄准、换弹、冲刺与切枪；
+2. **武器、射击、换弹与切换**：武器 Actor 管理第一 / 第三人称网格、挂载、弹匣 / 备弹与武器数据；GAS 开火框架支持半自动与全自动模式，包含射线检测、服务器伤害结算、射速限制、蒙太奇、枪口与命中表现；GAS 换弹框架包含双端蒙太奇、服务器结算与弹药复制；GAS 切枪框架按复制库存循环切换当前武器，服务器权威执行装备与武器技能移除 / 授予，本地预测端负责即时挂载与第一人称表现，切换后立即刷新弹药与准星 UI；
+3. **GAS 能力与属性**：瞄准、冲刺、死亡、切枪等能力统一使用 `UGA_Base`；`BaseAttributeSet` 包含 Health / Stamina / WalkSpeed / DamageMultiplier 四组属性，GameplayEffect 负责伤害、消耗、冷却和重生属性重置；
 4. **玩家状态跨 Pawn 保留**：ASC 与 AttributeSet 归属 `AGASPlayerState`，`OwnerActor` 为 PlayerState、`AvatarActor` 为当前 Character；基础技能、属性与冷却不再跟随旧 Pawn 一起销毁；
 5. **死亡与重生**：Health 归零触发 `Ability.Death`，通过死亡 GE 添加 `State.Dead`；角色执行布娃娃、掉枪、输入屏蔽与死亡相机，随后由 GameMode 销毁旧 Pawn、选择 PlayerStart、生成并 Possess 新 Pawn，再通过 Reset GE 恢复属性；
-6. **技能生命周期管理**：角色基础技能由 PlayerState 在初始化时授予一次；武器技能由 `UCombat` 在装备时授予，并通过 `FGameplayAbilitySpecHandle` 数组记录，在死亡清理旧武器时移除，避免重生后重复授予 Fire / Aim / Reload；
-7. **战斗 UI 与动画**：包含准星、旧弹药材质计数、独立“弹匣数／备弹数”控件和属性显示；动画侧包含 Aim Offset、原地转身、FABRIK 持枪 IK 与瞄准 FOV；UI 基础层正在向 Widget / WidgetController 分离的方向整理。
+6. **技能生命周期管理**：角色基础技能（切枪、冲刺、死亡）由 PlayerState 初始化时授予一次；武器技能（Fire / Aim / Reload）由 `UCombat` 在装备时授予，并通过 `FGameplayAbilitySpecHandle` 数组记录，在切枪、换枪、死亡清理旧武器时移除；`GA_CycleWeapon` 作为角色常驻能力，不随旧武器的技能 Handle 一起清除，避免切换途中取消自身或重生后重复授予；
+7. **战斗 UI 与动画**：包含准星、旧弹药材质计数、独立“弹匣数／备弹数”控件和属性显示；切枪后由 `InitializeWeaponWidgets()` 立即推送新武器的弹药材质、准星与备弹数据；动画侧包含 Aim Offset、原地转身、FABRIK 持枪 IK、瞄准 FOV 与步枪 / 手枪的装备蒙太奇；UI 基础层正在向 Widget / WidgetController 分离的方向整理。
 
-## 当前版本：FPS-v0.3.5（2026.12.12）
+## 当前版本：FPS-v0.3.6（2026.12.15）
 
-本版本在 v0.3.4 的 PlayerState ASC 与武器技能生命周期架构上，完成 **GAS 换弹闭环、弹匣 / 备弹数据拆分，以及独立弹药 UI**。核心目标是把“输入 → 能力激活 → 双端蒙太奇 → 服务器结算 → 属性复制 → UI 更新”的完整链路固定下来，为下一版本的武器切换做准备。详细记录见 [Docs/Changelog/FPS-v0.3.5.md](Docs/Changelog/FPS-v0.3.5.md)。
+本版本在 v0.3.5 的换弹闭环与弹药 UI 基础之上，完成 **GAS 武器切换闭环**：从滚轮轴输入、能力激活、库存选枪、服务器权威换装与武器技能迁移，到双端 Equip 蒙太奇、服务器驱动能力结束和切换后的 UI 即时刷新，形成一条可重复切换的完整链路；同时修正了切枪时客户端动画丢失、切枪后 UI 不刷新，以及只能切换一次的问题。详细记录见 [Docs/Changelog/FPS-v0.3.6.md](Docs/Changelog/FPS-v0.3.6.md)。
 
 ### 本版本新内容与修正
 
-1. **换弹输入与能力接入**：新增 `IA_Reload` 输入转发、`EFPSInputID::Reload`、`Ability.Weapon.Reload` 与 `State.Reloading`；角色将换弹输入交给 `UCombat`，再由 ASC 按 InputID 激活武器技能中的 `GA_Reload`；
-2. **服务器权威换弹结算**：`AWeapon` 新增 `CanReload()` / `CommitReload()`，只有弹匣未满且存在备弹时才允许换弹；服务器按“弹匣缺口”和“当前备弹”的较小值补弹，客户端不直接修改最终弹药；
-3. **完整弹药数据模型**：在原有 `AmmoInMag` / `MagCapacity` 基础上增加 `CurrentReserveAmmo`、`StartingReserveAmmo`、`MaxReserveAmmo` 与 `MaxReserveMags`；服务器初始化弹匣和备弹，`CurrentReserveAmmo` 仅向 Owner 复制；
-4. **双端换弹表现**：本地控制端播放第一人称手臂与武器换弹蒙太奇，服务器通过第三人称蒙太奇 Task 控制权威换弹时长；蒙太奇完成才结算，打断或取消只结束能力，不修改弹药；
-5. **能力状态互斥**：换弹激活时附加 `State.Reloading`，并取消当前 Fire / Aim；Fire 与 Aim 均禁止在换弹状态下激活，避免开火、瞄准和换弹同时占用角色状态；
-6. **统一弹药通知**：`AWeapon::NotifyAmmoChanged()` 统一广播旧弹药材质所需的弹匣数据，以及新 UI 所需的“弹匣当前值 / 备弹值”；开火、换弹、弹药复制和武器初始化均复用这一出口；
-7. **独立弹药控件**：新增 `UReserveAmmo` / `WBP_ReserveAmmo`，采用“武器图标＋弹匣弹药／备弹”布局；`OnCurrentReserveAmmoChanged` 负责驱动文本，控件在 Pawn 切换时解绑旧 Combat、绑定新 Combat，并主动请求当前武器数据；
-8. **初始化时序修正**：`InitializeWeaponWidgets()` 补充备弹委托的初始推送，武器 `BeginPlay()` 在完成弹药初始化后再次调用 `NotifyAmmoChanged()`，修正服务器先收到默认备弹 `0`、随后没有收到初始化结果而导致进场显示 `30/0` 的问题；
-9. **相关修正与资产**：修正 `ShootReticle::NativeTick` 的父类调用及全自动蒙太奇的本地控制判断；新增 `BP_GA_Reload`，更新步枪 / 手枪数据资产、换弹蒙太奇、`WBP_Overlay` 与相关战斗 UI。
+1. **切枪输入与方向载荷**：`IA_CycleWeapon`（鼠标滚轮轴）以 `Triggered` 事件绑定；`AGASCharacter::Input_CycleWeapon(Value)` 取轴值符号得到 `Direction`；`UCombat::Initiate_CycleWeapon(Direction)` 构造带 `EventMagnitude` 的 `FGameplayEventData`，在 `FScopedPredictionWindow` 内通过 `ASC->TriggerAbilityFromGameplayEvent()` 激活能力，payload 随 `ServerTryActivateAbilityWithEventData` 一起发送到服务器；
+2. **切枪能力与标签**：新增 `UGA_CycleWeapon`（`InstancedPerActor + LocalPredicted`）、`EFPSInputID::CycleWeapon`、原生标签 `Ability.Weapon.Cycle` / `State.Cycling` / `Event.Weapon.Cycle`；`BP_GA_CycleWeapon` 加入 PlayerState 的 `StartAbilities`，作为角色常驻能力；`BP_GASCharacter` 的默认库存配置步枪与手枪两把武器；
+3. **库存目标选择**：`UCombat::UpdateWeaponIndex(Direction)` / `GetWeaponAtIndex()` 以 `CurrentWeapon` 在复制库存 `InventoryWeapons` 中的实际位置为基准，按 ±1 循环取模查找下一把有效武器，跳过无效条目与当前武器；不维护未复制的本地索引缓存，客户端预测端与服务器权威端计算出同一个目标，顺带修复了原索引缓存从不更新导致第二次切枪失败的问题；
+4. **服务器权威换装与武器技能迁移**：`UnEquipWeapon()` 两端解绑旧武器的第一 / 第三人称网格并停止武器蒙太奇，服务器额外移除旧武器技能 Handle；`EquipWeapon()` 两端设置 `CurrentWeapon`、挂载新武器并主动刷新 UI，服务器额外调用 `GrantWeaponAbilities()` 授予新武器的 Fire / Aim / Reload 技能（`Spec.SourceObject` 指向新武器）；`CurrentWeapon` 继续通过 `ReplicatedUsing=OnRep_CurrentWeapon` 下发，非预测端与预测不一致时由 `OnRep` 完成旧枪解绑、新枪挂载与 UI 刷新；
+5. **双端蒙太奇与服务器驱动生命周期**：本地控制端播放新武器的第一人称 `FirstPersonMontages.EquipMontage`；服务器通过 `UAbilityTask_PlayMontageAndWait` 播放 `ThirdPersonMontages.EquipMontage`（由 ASC 的蒙太奇复制同步给其他端），并以 `OnCompleted` / `OnInterrupted` / `OnCancelled` 驱动能力结束；客户端播放完第一人称后不再自行 `EndAbility`（原先会向服务器发送 `ServerCancelAbility`，把服务器刚创建的第三人称任务取消，同时本地 `EndAbility` 也会停掉第一人称蒙太奇），而是保持 `State.Cycling` 等待服务器的 `ClientEndAbility` / `ClientCancelAbility`；第一人称表现缺失只跳过表现，不再取消权威流程；`OnServerCycleCompleted` 改为以 `bWasCancelled=false` 结束能力；
+6. **切枪期间状态互斥**：切枪激活期间附加 `State.Cycling` 并取消当前 Fire / Aim / Reload；Fire / Aim / Reload 均禁止在 `State.Cycling` 期间激活（Fire 本次新增该阻挡条件）；
+7. **UI 即时刷新修正**：预测客户端在本地先把 `CurrentWeapon` 写成新武器，服务器复制同一个值时 UE 会因为“接收前后值相同”跳过 RepNotify；Listen Server 主机也不会对自己触发 RepNotify。因此 `InitializeWeaponWidgets()` 改为在 `EquipWeapon()` 中主动调用，切枪后弹药材质计数、准星与“弹匣数／备弹数”文本立即刷新，不再等开一枪后的弹药 `OnRep` 顺带刷新；
+8. **换弹生命周期统一**：`GA_Reload_Base` 不再由客户端第一人称蒙太奇结束预测能力，改由服务器结束并复制；客户端在 `EndAbility` 中把残留的第一人称手臂 / 武器换弹蒙太奇按 0.1s 混出，与切枪保持同一套客户端预测生命周期约定。
 
-### GA_Reload 全流程
+### GA_CycleWeapon 全流程
 
 #### 1. 输入进入 ASC
 
 ```text
-IA_Reload
-→ AGASCharacter::Input_Reload()
-→ UCombat::Initiate_Reload()
-→ ASC->AbilityLocalInputPressed(Reload)
-→ UGA_Reload_Base
+鼠标滚轮（MouseWheelAxis）
+→ IA_CycleWeapon（Axis1D，Triggered）
+→ AGASCharacter::Input_CycleWeapon(Value)      // 取轴值符号：负值 → -1，正值 → +1
+→ UCombat::Initiate_CycleWeapon(Direction)
+→ ASC->TriggerAbilityFromGameplayEvent(
+      Spec->Handle, AbilityActorInfo, Event.Weapon.Cycle, Payload, *ASC)
+   Payload.EventMagnitude = Direction
 ```
 
-`UCombat` 在转发前检查 ASC、当前武器和 `Weapon->CanReload()`，避免弹匣已满或没有备弹时向能力系统发送无效输入。
+`UCombat` 先检查 `Direction`、ASC 与按 `EFPSInputID::CycleWeapon` 找到的能力 Spec，然后在 `FScopedPredictionWindow` 中触发能力。`GA_CycleWeapon` 采用 `LocalPredicted`：本地客户端立即预测激活一次，同一份 payload 经 `ServerTryActivateAbilityWithEventData` 随激活 RPC 到服务器（`EventMagnitude` 即切换方向，按头文件约定 -1 为上一把、+1 为下一把）。
 
-#### 2. 激活条件与状态互斥
+#### 2. 激活条件与状态边界
 
-`UGA_Reload_Base::CanActivateAbility()` 先执行父类检查，再从当前 `FGameplayAbilitySpec::SourceObject` 取回本次技能所属的武器，确认 Weapon、WeaponData 均有效，并再次检查 `CanReload()`。
+`UGA_CycleWeapon` 为 `InstancedPerActor + LocalPredicted + ReplicateNo`：
 
-能力采用 `InstancedPerActor + LocalPredicted`，激活期间给 Owner 添加 `State.Reloading`；`State.Dashing` / `State.Dead` 会阻止换弹，换弹激活则取消 Fire / Aim，形成明确的战斗状态边界。
+- 资产标签 `Ability.Weapon.Cycle`，激活期间给 Owner 添加 `State.Cycling`；
+- `State.Dead` 阻止激活；激活时通过 `CancelAbilitiesWithTag` 取消当前 Fire / Aim / Reload；
+- `CanActivateAbility()` 在父类检查之后确认 Avatar 是 `AGASCharacter`、`UCombat` 与 `CurrentWeapon` 有效，并且 `Combat->CanCycleWeapon()` 为真（库存多于一把，且存在另一把带 `WeaponData` 的有效武器）。
 
-#### 3. 缓存本次换弹上下文
+#### 3. 选择目标武器（双端一致）
 
-`ActivateAbility()` 将 `Spec->SourceObject` 缓存为 `ReloadingWeapon`，同时缓存 `ReloadingWeaponData`。后续蒙太奇选择、完成校验和弹药结算都使用同一把武器，避免流程中重复查找数据来源。
-
-#### 4. 本地端播放第一人称表现
-
-本地控制端播放 WeaponData 中配置的第一人称手臂 ReloadMontage，并同步播放武器 ReloadMontage。非服务器客户端在第一人称蒙太奇结束时结束本地预测能力；如果本地蒙太奇资源、Mesh 或 AnimInstance 无效，则取消本地预测能力，服务器是否结算仍由其第三人称蒙太奇 Task 决定。
-
-#### 5. 服务器控制权威换弹时长
-
-服务器使用 `UAbilityTask_PlayMontageAndWait` 播放第三人称角色蒙太奇，同时播放第三人称武器蒙太奇：
-
-- `OnCompleted` → `OnServerReloadCompleted()`；
-- `OnInterrupted` / `OnCancelled` → `OnServerReloadCancelled()`；
-- 主机的第一人称蒙太奇只负责本地表现，服务器第三人称蒙太奇才负责推动权威换弹流程。
-
-当前结算依赖蒙太奇完成回调，而不是 `Event.Weapon.Reload` AnimNotify；换弹被打断时不会补入弹药。
-
-#### 6. 服务器完成弹药结算
-
-蒙太奇完成后，服务器再次确认能力仍激活、武器与 WeaponData 有效且仍满足 `CanReload()`，然后执行：
+`ActivateAbility()` 先提交能力，缓存 `OldWeapon`，从 `TriggerEventData->EventMagnitude` 读取范围为 `±1` 的方向，然后：
 
 ```text
-UsedAmmo     = MagCapacity - AmmoInMag
-AmmoToReload = Min(UsedAmmo, CurrentReserveAmmo)
-AmmoInMag           += AmmoToReload
-CurrentReserveAmmo  -= AmmoToReload
+NextIndex = Combat->UpdateWeaponIndex(Direction)
+NewWeapon = Combat->GetWeaponAtIndex(NextIndex)
 ```
 
-结算由 `CommitReload()` 在服务器执行，完成后结束服务器能力；取消路径不调用 `CommitReload()`。
+`UpdateWeaponIndex()` 不依赖本地索引缓存，而是用 `InventoryWeapons.IndexOfByKey(CurrentWeapon)` 取得当前武器在库存中的真实位置，再从 `Offset = 1..N` 循环取模查找候选：跳过无效条目和当前武器，返回第一把有效武器。`CurrentWeapon` 与 `InventoryWeapons` 都是复制属性，因此客户端预测端与服务器权威端会算出同一个 `NextIndex`。随后校验 `NewWeapon` 有效、不同于 `OldWeapon` 且 `NewWeapon->WeaponData` 有效，否则结束能力。
+
+#### 4. 执行装备（客户端预测 + 服务器权威）
+
+```text
+Combat->UnEquipWeapon(OldWeapon)
+├─ 两端：OldWeapon->DetachFromOwingPawn()
+│        停止武器 Mesh 蒙太奇、解绑并隐藏第一 / 第三人称 Mesh
+└─ 仅服务器：RemoveWeaponAbilities()（按 Handle 清除旧武器 Fire / Aim / Reload）
+
+Combat->EquipWeapon(NewWeapon)
+├─ 两端：CurrentWeapon = NewWeapon
+├─ 两端：NewWeapon->AttachToOwingPawn()
+│        按本地控制决定 FP / TP 可见性，挂到角色对应 Mesh 的 GripPoints 插槽
+├─ 两端：InitializeWeaponWidgets()（立即刷新准星、弹药与备弹 UI）
+└─ 仅服务器：GrantWeaponAbilities(NewWeapon)
+         先移除旧 Handle，再按 WeaponData->AbilitiesToGrant 授予 Fire / Aim / Reload，
+         FGameplayAbilitySpec::SourceObject = 新武器，并把新 Handle 记入 CurrentWeaponAbilityHandles
+```
+
+`GA_CycleWeapon` 本身由 PlayerState 在 `StartAbilities` 中授予一次，不在 `CurrentWeaponAbilityHandles` 里，因此服务器清理旧武器技能时不会把正在执行的切枪能力一起清除。客户端的 `UnEquipWeapon()` / `EquipWeapon()` 只做本地挂载与表现，不直接修改技能列表；武器技能的授予 / 移除通过 ASC 复制到客户端。服务器的 `CurrentWeapon` 是权威结果，经 `OnRep_CurrentWeapon` 下发到非预测端（或预测不一致时），`OnRep` 会解绑旧枪、挂载新枪、调用 `WeaponReplicated()` 并刷新 UI。
+
+#### 5. 双端表现
+
+- **第一人称（本地控制端）**：`PlayFirstPersonMontage(NewWeaponData)` 把 `FirstPersonMontages.EquipMontage` 播放到角色 `FirstPersonArms` 的 AnimInstance 上。缺少蒙太奇资源、Mesh 或 AnimInstance 时只跳过表现，不再调用 `EndAbility`，避免取消权威切枪流程；
+- **第三人称（仅服务器）**：`PlayThirdPersonMontage(NewWeaponData)` 用 `UAbilityTask_PlayMontageAndWait` 播放 `ThirdPersonMontages.EquipMontage`（`bStopWhenAbilityEnds=true`），蒙太奇数据由 ASC 的 `RepAnimMontageInfo` 复制给其他客户端；
+- **客户端不自行结束能力**：服务器激活成功后客户端播放完第一人称蒙太奇只返回，能力保持激活、`State.Cycling` 持续存在，等待服务器的 `ClientEndAbility` / `ClientCancelAbility`。这样既不会用 `ServerCancelAbility` 取消服务器刚创建的第三人称任务，也不会由本地 `EndAbility` 立即停掉第一人称蒙太奇。
+
+#### 6. 能力结束与清理
+
+- 服务器 `OnCompleted` → `OnServerCycleCompleted()` → `EndAbility(..., /*bReplicateEndAbility*/true, /*bWasCancelled*/false)`；
+- 服务器 `OnInterrupted` / `OnCancelled` → `OnServerCycleCancelled()` → `EndAbility(..., true, true)`；
+- 服务器的 `EndAbility` 通过 `ReplicateEndOrCancelAbility` 向远程 Owner 发送 `ClientEndAbility` / `ClientCancelAbility`；
+- 两端的 `EndAbility` 重写在本地控制时用缓存的 `CyclingWeaponData` 找到本次第一人称 EquipMontage，若仍在播放则按 0.1s 混出，清空缓存，最后 `Super::EndAbility()` 移除 `State.Cycling` 等激活标签与任务；
+- 切换结果已在第 4 步提交，蒙太奇被取消或打断只清理表现，不回滚 `CurrentWeapon` 与武器技能。
 
 #### 7. 复制与 UI 更新
 
-`CommitReload()` 调用 `NotifyAmmoChanged()`，服务器立即刷新本地 UI；客户端通过 `OnRep_Ammo()` / `OnRep_CurrentReserveAmmo()` 收到复制结果后，也进入同一个通知出口：
-
 ```text
-NotifyAmmoChanged
-├─ OnAmmoCounterChanged        →  ShootReticle 的旧弹药材质
-└─ OnCurrentReserveAmmoChanged →  ReserveAmmo 的“弹匣数／备弹数”文本
+InitializeWeaponWidgets()
+├─ OnReticleChanged            → ShootReticle 切换到新武器的准星动态材质
+├─ OnAmmoCounterChanged        → ShootReticle 更新当前弹匣 / 弹匣容量材质参数
+└─ OnCurrentReserveAmmoChanged → ReserveAmmo 更新“弹匣数／备弹数”文本
 ```
 
-武器切换、Pawn 切换或控件晚于武器初始化时，`InitializeWeaponWidgets()` 会再推送一次当前值，避免 UI 停留在默认文本。
+`InitializeWeaponWidgets()` 有两个调用时机：`EquipWeapon()` 之后（预测客户端与 Listen Server 主机立即刷新）和 `OnRep_CurrentWeapon()` 中（非预测端及预测被服务器纠正时）。本版本暂不更新武器图标。
 
 ### 当前边界
 
-- 当前仍以“同一时间只有一把装备武器”为前提，库存中尚未完成武器切换、切换时的技能 Handle 管理，以及武器图标与当前武器的完整联动；
-- 换弹以服务器蒙太奇完成时间为准，尚未改为 AnimNotify 精确结算；连续射击、换弹打断和多武器场景仍需在武器切换后继续回归；
-- 双人 PIE 已验证服务器初始备弹从错误的 `30/0` 修正为 `30/30`；客户端与服务器后续仍共用同一套复制和通知链路。
+- 武器图标尚未随当前武器联动（`ReserveAmmo` 目前只更新弹药数字与图标显隐，切枪不换图标）；
+- 切换时长以服务器第三人称 EquipMontage 的完成回调为准，不使用 AnimNotify；两端第一 / 第三人称蒙太奇长度不同时，客户端第一人称会在服务器结束时按 0.1s 混出，不保证完整播完；
+- 客户端预测的装备结果以 `CurrentWeapon` 复制为准；若服务器拒绝激活（如死亡或状态互斥造成的竞争时序），客户端本地已写入的 `CurrentWeapon` 不会被自动回滚（GAS 预测不会自动回滚普通复制属性），需要后续用权威状态重置或强制同步补齐；
+- 目前只支持库存循环切换，不支持数字键直接选枪、丢弃 / 拾取与备弹补充；Dash 与 Cycle 的互斥规则尚未定义，Cycle 当前只被 `State.Dead` 阻挡；
+- 验证状态：本次 C++ 改动已通过 UHT / UBT 编译；双人 PIE 发版前需回归客户端与主机视角的第一 / 第三人称 Equip 蒙太奇、切枪后弹药 / 准星 / 备弹 UI 即时刷新、连续多次切换、以及切枪期间开火被阻挡。
 
 ### 后续路线
 
-1. **下一版本：武器切换**：接通 `CycleWeapon` 输入与库存武器切换，整理切换时的武器技能 Handle、当前武器来源、换弹上下文和 UI 武器图标联动；
-2. **随后收尾 v0.3.x**：实现 `GE_RecoverStamina`，明确冲刺消耗后的回复延迟与回复速率；补充弹药拾取，将拾取量写入 `CurrentReserveAmmo`、按 `MaxReserveAmmo` 钳制，并复用现有弹药通知刷新 UI；
-3. **进入元素设计**：武器切换、耐力回复和弹药拾取完成后，结束 v0.3.x 的基础战斗系统收尾，正式开始元素系统设计。
+1. **下一版本：耐力回复 GE**：实现 `GE_RecoverStamina`，衔接冲刺 `Data.Cost.Dash` 的消耗，明确冲刺后的回复延迟与回复速率（周期 GameplayEffect + SetByCaller / 数据资产配置，并在属性钳制范围内回到 `MaxStamina`），避免耐力消耗后无法恢复；
+2. **下一版本：场景随机生成与拾取枪械**：在关卡中按生成点随机生成可拾取枪械（服务器权威生成 / 销毁）；角色拾取后把拾取武器设为 `CurrentWeapon`，复用 `UnEquipWeapon()` / `EquipWeapon()` 完成旧武器解绑、新武器挂载与武器技能移除 / 授予，并同步双端蒙太奇；拾取时为武器补充 `CurrentReserveAmmo`（备弹），按 `MaxReserveAmmo` 钳制，复用 `NotifyAmmoChanged()` 刷新弹药 / 准星 UI；
+3. **下一版本：完善武器射线检测的TargetData**：当前是传起点与反向，第一发必歪，目前只是打了个补丁临时止血，下一版本尝试规范化；
+4. **之后**：完成上述两项后结束 v0.3.x 基础战斗系统收尾，开始元素系统设计。
 
 历史版本说明见 [CHANGELOG.md](CHANGELOG.md)（索引）与 [Docs/Changelog/](Docs/Changelog/)（逐版本详情）。
 
@@ -115,7 +134,7 @@ NotifyAmmoChanged
 | --- | --- | --- |
 | `main` | 蓝图主导：武器管理组件、动画蓝图、GAS 能力均在蓝图里搭建 | 日常开发主线 |
 | **`cpp-dominant`** | **C++ 主导**：武器的挂载、可见性、Owner 驱动的复制时序全部在 C++ 层实现，蓝图只负责填数据 | 技术参考分支，不合并进 `main` |
-| **版本分支（如 `v0.3.5`）** | 对应阶段的完整代码、资产与文档 | 版本开发与回溯 |
+| **版本分支（如 `v0.3.6`）** | 对应阶段的完整代码、资产与文档 | 版本开发与回溯 |
 
 `cpp-dominant` 分支存在的意义：把武器系统的实现用 C++ 固化下来——分层清晰、服务器与客户端行为一致，全部基于引擎自带的复制与可见性机制，而不是靠蓝图节点保证。详细说明见 [Docs/Notes/Cpp-Weapon-System.md](Docs/Notes/Cpp-Weapon-System.md)。
 

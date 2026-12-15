@@ -36,6 +36,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Fire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Aim);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Reload);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Cycle);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Movement_Dash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_SpawnBlock);
@@ -47,6 +48,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Aiming);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dashing);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Cycling);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead);
 
 	// ------------------------------------------------------------------ 事件
@@ -54,6 +56,8 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_Fire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_DryFire);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_Reload);
+	// 输入侧带 payload 触发的换枪事件（EventMagnitude 携带 -1 / +1）
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weapon_Cycle);
 	// 输入侧带 payload 触发的冲刺事件（TargetData 携带冲刺方向）
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Movement_Dash);
 

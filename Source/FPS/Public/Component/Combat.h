@@ -43,23 +43,32 @@ public:
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-	/*  战斗输入的入口，在这里面实现真正逻辑  */
-	void Initiate_CycleWeapon();
+	/* 战斗输入的入口，在这里面实现真正逻辑。 */
+	void Initiate_CycleWeapon(int32 Direction);
 	void Initiate_Dash();
 	void Initiate_Reload();
 	void Initiate_Aim_Pressed();
 	void Initiate_Aim_Released();
 	void Initiate_Fire_Pressed();
 	void Initiate_Fire_Released();
-
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FPS|Abilities")
 	TArray<FGameplayAbilitySpecHandle> CurrentWeaponAbilityHandles;
 
 	AWeapon* GetCurrentWeapon() const { return CurrentWeapon; }
+	
+	int32 UpdateWeaponIndex(int32 Direction);
+
+	/* 安全返回库存中指定索引的武器；索引越界或对象失效时返回 nullptr。 */
+	AWeapon* GetWeaponAtIndex(int32 WeaponIndex) const;
 
 	void EquipWeapon(AWeapon* WeaponToEquip);
+	void UnEquipWeapon(AWeapon* EquippedWeapon);
 	void GrantWeaponAbilities(AWeapon* WeaponToEquip);
 	void RemoveWeaponAbilities();
+
+	/* 预检当前武器与库存，确认至少存在一把不同的有效武器可供切换。 */
+	bool CanCycleWeapon();
 	void SpawnInventoryWeapons();
 	void DestroyInventoryWeapons();
 
@@ -72,9 +81,11 @@ public:
 	UFUNCTION()
 	void SetIsAiming(bool IsAiming);
 
+	/* 装备完成及 OnRep_CurrentWeapon 后调用；Listen Server 本地端也需主动刷新。 */
 	void InitializeWeaponWidgets();
-	
+
 protected:
+	/* 服务器权威装备结果；本地预测与复制不一致时，以该属性的复制值为准。 */
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentWeapon)
 	TObjectPtr<AWeapon> CurrentWeapon;
 
@@ -82,11 +93,6 @@ private:
 	UFUNCTION()
 	void OnRep_CurrentWeapon(AWeapon* PrevWeapon);
 
-	/**
-	 * ASC 访问的唯一出口。
-	 * 走 IAbilitySystemInterface 而不是 Owner->GetComponentByClass，所以不关心
-	 * ASC 到底挂在 Character 上还是 PlayerState 上 —— 改绑时这一处和全部调用点都不用动。
-	 */
 	UAbilitySystemComponent* GetOwnerASC() const;
 
 	UPROPERTY(Transient, Replicated)

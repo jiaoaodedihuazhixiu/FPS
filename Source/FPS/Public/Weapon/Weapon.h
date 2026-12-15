@@ -69,6 +69,7 @@ public:
 	int32 CommitReload();
 	
 	void AttachToOwingPawn();
+	void DetachFromOwingPawn();
 	
 	void WeaponTrace(FHitResult& OutHit);
 	void WeaponTrace(FHitResult& OutHit, const FVector& ServerStartLocation, const FVector& ServerStartDirection);

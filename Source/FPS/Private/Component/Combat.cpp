@@ -18,15 +18,11 @@
 UCombat::UCombat()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-
-	// ...
 }
 
 void UCombat::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
-
 }
 
 void UCombat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -38,23 +34,6 @@ void UCombat::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 	DOREPLIFETIME(UCombat, bIsAiming);
 }
 
-/*
- * 解析 Owner 身上的 ASC。
- *
- * 为什么不用 GetOwner()->GetComponentByClass<UAbilitySystemComponent>()：
- *   那是把「ASC 是 Character 的组件」这件事硬编码进来了。ASC 一旦挪到 PlayerState，
- *   这条路会静默返回 null（所有输入失效且不报错），比编译错误难查得多。
- *
- * 为什么走接口：
- *   接口只约定「谁能把 ASC 给我」，不约定 ASC 挂在哪一层。
- *   本阶段 AGASCharacter 返回自己的 ASC；改绑之后由它转发到 PlayerState，
- *   这里和 5 个调用点都不需要改。
- *
- * 注意：IAbilitySystemInterface 是纯 C++ 接口（方法上不是 UFUNCTION），
- *   引擎不会生成 IAbilitySystemInterface::Execute_GetAbilitySystemComponent()，
- *   所以不能写成 IAbilitySystemInterface::GetAbilitySystemComponent(Actor)，
- *   必须先在实例上 Cast 出接口指针，再通过箭头调用。
- */
 UAbilitySystemComponent* UCombat::GetOwnerASC() const
 {
 	AActor* Owner = GetOwner();
@@ -71,14 +50,41 @@ UAbilitySystemComponent* UCombat::GetOwnerASC() const
 	return nullptr;
 }
 
-void UCombat::Initiate_CycleWeapon()
+void UCombat::Initiate_CycleWeapon(int32 Direction)
 {
-	GEngine->AddOnScreenDebugMessage(
-		-1,
-		5.f,
-		FColor::Green,
-		TEXT("Initiate_CycleWeapon"),
-		false);
+	if (Direction != -1 && Direction != 1)
+	{
+		return;
+	}
+
+	// get and check ASC
+	UAbilitySystemComponent* ASC = GetOwnerASC();
+	if (!IsValid(ASC))
+	{
+		return;
+	}
+	
+	FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromInputID((int32)EFPSInputID::CycleWeapon);
+	if (!Spec)
+	{
+		return;
+	}
+
+	/* EventMagnitude 携带切换方向：-1 = 上一把，+1 = 下一把。 */
+	AActor* Owner = GetOwner();
+	FGameplayEventData Payload;
+	Payload.Instigator = Owner;
+	Payload.Target = Owner;
+	Payload.EventMagnitude = static_cast<float>(Direction);
+
+	/* 本地预测激活，并把同一份 Payload 随激活 RPC 发送到服务器。 */
+	FScopedPredictionWindow PredictionWindow(ASC, true);
+	ASC->TriggerAbilityFromGameplayEvent(
+		Spec->Handle,
+		ASC->AbilityActorInfo.Get(),
+		FPSTags::Event_Weapon_Cycle.GetTag(),
+		&Payload,
+		*ASC);
 }
 
 void UCombat::Initiate_Dash()
@@ -89,9 +95,7 @@ void UCombat::Initiate_Dash()
 	{
 		return;
 	}
-
-	/* 1. 方向只能在本机输入端计算（服务器的 GetLastMovementInputVector 恒为零），
-	 *    所以由客户端算好，随 payload 一起发给服务器 */
+	
 	FVector Direction = Character->GetLastMovementInputVector();
 	if (Direction.IsNearlyZero())
 	{
@@ -109,7 +113,6 @@ void UCombat::Initiate_Dash()
 		return;
 	}
 
-	/* 2. 把方向塞进 TargetData（借 LocationInfo 的 SourceLocation 传一个世界空间向量） */
 	//为了通过 FGameplayAbilityTargetDataHandle 进行多态管理和网络序列化，数据对象必须在堆上分配，必须用new
 	FGameplayAbilityTargetData_LocationInfo* DirectionData = new FGameplayAbilityTargetData_LocationInfo();
 	DirectionData->SourceLocation.LiteralTransform.SetLocation(Direction);
@@ -119,9 +122,6 @@ void UCombat::Initiate_Dash()
 	Payload.Target = Character;
 	Payload.TargetData.Add(DirectionData);
 
-	/* 3. 预测窗口 + TriggerAbilityFromGameplayEvent：
-	 *    本机立即预测激活，同时自动发送 ServerTryActivateAbilityWithEventData，
-	 *    payload 随激活 RPC 一起到达服务器，两端拿到同一个方向 */
 	FScopedPredictionWindow PredictionWindow(ASC, true);
 	ASC->TriggerAbilityFromGameplayEvent(
 		Spec->Handle,
@@ -179,6 +179,52 @@ void UCombat::Initiate_Fire_Released()
 	}
 }
 
+int32 UCombat::UpdateWeaponIndex(int32 Direction)
+{
+	const int32 InventorySize = InventoryWeapons.Num();
+	if (InventorySize <= 1
+		|| (Direction != -1 && Direction != 1))
+	{
+		return INDEX_NONE;
+	}
+
+	/* 以 CurrentWeapon 在库存中的实际位置为准，不依赖未复制的本地缓存索引：
+	 * 客户端预测端与服务器权威端各自计算时才能得到同一个目标武器。 */
+	const int32 CurrentIndex = InventoryWeapons.IndexOfByKey(CurrentWeapon.Get());
+	if (CurrentIndex == INDEX_NONE)
+	{
+		return INDEX_NONE;
+	}
+
+	for (int32 Offset = 1; Offset <= InventorySize; ++Offset)
+	{
+		int32 CandidateIndex = (CurrentIndex + Direction * Offset) % InventorySize;
+		if (CandidateIndex < 0)
+		{
+			CandidateIndex += InventorySize;
+		}
+
+		AWeapon* CandidateWeapon = InventoryWeapons[CandidateIndex];
+		if (IsValid(CandidateWeapon) && CandidateWeapon != CurrentWeapon)
+		{
+			return CandidateIndex;
+		}
+	}
+
+	return INDEX_NONE;
+}
+
+AWeapon* UCombat::GetWeaponAtIndex(int32 WeaponIndex) const
+{
+	if (!InventoryWeapons.IsValidIndex(WeaponIndex))
+	{
+		return nullptr;
+	}
+
+	AWeapon* Weapon = InventoryWeapons[WeaponIndex];
+	return IsValid(Weapon) ? Weapon : nullptr;
+}
+
 void UCombat::EquipWeapon(AWeapon* WeaponToEquip)
 {
 	if (!WeaponToEquip || WeaponToEquip == CurrentWeapon)
@@ -190,12 +236,34 @@ void UCombat::EquipWeapon(AWeapon* WeaponToEquip)
 	CurrentWeapon = WeaponToEquip;
 	CurrentWeapon->AttachToOwingPawn();
 
+	/* 本地预测换枪时，本端 CurrentWeapon 已先改成服务器将要下发的值，
+	 * 收到复制包时 RepNotify 会因“新旧值相同”被跳过；Listen Server 主机
+	 * 也不会对自己触发 RepNotify。所以这里必须主动刷新一次 UI，
+	 * 不能只依赖 OnRep_CurrentWeapon。 */
+	InitializeWeaponWidgets();
+
 	if (!GetOwner()->HasAuthority())
 	{
 		return;
 	}
 
 	GrantWeaponAbilities(WeaponToEquip);
+}
+
+void UCombat::UnEquipWeapon(AWeapon* EquippedWeapon)
+{
+	if (!IsValid(EquippedWeapon) || EquippedWeapon != CurrentWeapon)
+	{
+		return;
+	}
+	
+	EquippedWeapon->DetachFromOwingPawn();
+	if (!GetOwner()->HasAuthority())
+	{
+		return;
+	}
+
+	RemoveWeaponAbilities();
 }
 
 void UCombat::GrantWeaponAbilities(AWeapon* WeaponToEquip)
@@ -249,6 +317,26 @@ void UCombat::RemoveWeaponAbilities()
 	}
 
 	CurrentWeaponAbilityHandles.Empty();
+}
+
+bool UCombat::CanCycleWeapon()
+{
+	if (!IsValid(CurrentWeapon) || InventoryWeapons.Num() <= 1)
+	{
+		return false;
+	}
+
+	for (AWeapon* Weapon : InventoryWeapons)
+	{
+		if (IsValid(Weapon)
+			&& Weapon != CurrentWeapon
+			&& IsValid(Weapon->WeaponData))
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 void UCombat::SpawnInventoryWeapons()
@@ -312,6 +400,11 @@ void UCombat::InitializeWeaponWidgets()
 
 void UCombat::OnRep_CurrentWeapon(AWeapon* PrevWeapon)
 {
+	if (IsValid(PrevWeapon) && PrevWeapon != CurrentWeapon)
+	{
+		PrevWeapon->DetachFromOwingPawn();
+	}
+	
 	if (!IsValid(CurrentWeapon)) return;
 
 	CurrentWeapon->AttachToOwingPawn();

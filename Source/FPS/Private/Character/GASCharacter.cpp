@@ -4,6 +4,7 @@
 #include "Character/GASCharacter.h"
 
 #include "EnhancedInputComponent.h"
+#include "InputActionValue.h"
 #include "AbilitySystem/GameplayAbilities/GA_Aim_Base.h"
 #include "AbilitySystem/GameplayAbilities/Fire/GA_Fire_Base.h"
 #include "Camera/CameraComponent.h"
@@ -302,19 +303,31 @@ void AGASCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 	if (!IsValid(CombatInputComponent)) { return; }
 	/*  战斗相关输入绑定  */
-	CombatInputComponent->BindAction(IA_CycleWeapon, ETriggerEvent::Started, this, &AGASCharacter::Input_CycleWeapon);
 	CombatInputComponent->BindAction(IA_Aim, ETriggerEvent::Started, this, &AGASCharacter::Input_Aim_Pressed);
 	CombatInputComponent->BindAction(IA_Aim, ETriggerEvent::Completed, this, &AGASCharacter::Input_Aim_Released);
 	CombatInputComponent->BindAction(IA_Fire, ETriggerEvent::Started, this, &AGASCharacter::Input_Fire_Pressed);
 	CombatInputComponent->BindAction(IA_Fire, ETriggerEvent::Completed,this, &AGASCharacter::Input_Fire_Released);
 	CombatInputComponent->BindAction(IA_Dash, ETriggerEvent::Started, this, &AGASCharacter::Input_Dash);
 	CombatInputComponent->BindAction(IA_Reload, ETriggerEvent::Started, this, &AGASCharacter::Input_Reload);
+	CombatInputComponent->BindAction(IA_CycleWeapon, ETriggerEvent::Triggered, this, &AGASCharacter::Input_CycleWeapon);
 }
 
-/*  只作为转发函数调用CombatComponent里的Initiate函数  */
-void AGASCharacter::Input_CycleWeapon()
+/* 只作为转发函数调用 CombatComponent 里的 Initiate 函数。 */
+void AGASCharacter::Input_CycleWeapon(const FInputActionValue& Value)
 {
-	CombatComponent->Initiate_CycleWeapon();
+	if (!IsValid(CombatComponent))
+	{
+		return;
+	}
+
+	const float AxisValue = Value.Get<float>();
+	if (FMath::IsNearlyZero(AxisValue))
+	{
+		return;
+	}
+
+	const int32 Direction = AxisValue < 0.f ? -1 : 1;
+	CombatComponent->Initiate_CycleWeapon(Direction);
 }
 
 void AGASCharacter::Input_Dash()

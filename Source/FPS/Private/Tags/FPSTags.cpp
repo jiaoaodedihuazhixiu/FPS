@@ -15,6 +15,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Fire,    "Ability.Weapon.Fire",      "Fire weapon ability");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Aim,     "Ability.Weapon.Aim",       "Aim down sights");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Reload,     "Ability.Weapon.Reload",       "Change Mags");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Cycle,     "Ability.Weapon.Cycle",       "Change Weapon");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Movement_Dash,  "Ability.Movement.Dash",    "Dash");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Heal,           "Ability.Heal",             "Heal");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_SpawnBlock,     "Ability.SpawnBlock",       "Spawn block");
@@ -24,6 +25,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Firing,    "State.Firing",    "Owner is currently firing");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Aiming,    "State.Aiming",    "Owner is aiming");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Dashing,   "State.Dashing",   "Owner is dashing");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Cycling,   "State.Cycling",   "Owner is cycling");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Reloading, "State.Reloading", "Owner is reloading");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Dead,      "State.Dead",      "Owner is dead");
 
@@ -32,6 +34,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_Fire,    "Event.Weapon.Fire",    "Fire montage notify");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_DryFire, "Event.Weapon.DryFire", "Out of ammo, dry fire notify");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_Reload,  "Event.Weapon.Reload",  "Reload finished notify");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weapon_Cycle,   "Event.Weapon.Cycle",   "Cycle activation event carrying direction in EventMagnitude");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Movement_Dash,  "Event.Movement.Dash",  "Dash activation event carrying direction payload");
 
 	// ------------------------------------------------------------------ SetByCaller

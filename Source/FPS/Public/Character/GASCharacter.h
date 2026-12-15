@@ -16,6 +16,7 @@
 
 class UCameraComponent;
 class USpringArmComponent;
+struct FInputActionValue;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWeaponFirstReplicated, AWeapon*, Weapon);
 
@@ -51,6 +52,12 @@ public:
 	/* From IPlayerInterface */
 	virtual USkeletalMeshComponent* GetFirstPersonArms_Implementation() const override;
 	virtual USkeletalMeshComponent* GetThirdPersonMesh_Implementation() const override;
+
+	/*
+	 * 处理 Character 侧的首次武器复制绑定。
+	 * 每次 CycleWeapon 的新旧枪清理、挂载与 UI 刷新统一走 Combat::OnRep_CurrentWeapon，
+	 * 不能把首次复制事件当作后续换枪的通用入口。
+	 */
 	virtual void WeaponReplicated_Implementation() override;
 
 	virtual void BeginDestroy() override;
@@ -79,6 +86,7 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "FPS|TurnInPlace")
 	ETurnInPlaceEnum TurningStatus = ETurnInPlaceEnum::NoTurning;
 
+	/* 仅在首把武器复制后广播，用于首次绑定；后续换枪不重复执行这套初始化。 */
 	UPROPERTY(BlueprintAssignable)
 	FWeaponFirstReplicated OnWeaponFirstReplicated;
 
@@ -119,6 +127,8 @@ private:
 	bool bIsDead = false;
 
 	// Combat Inputs
+
+	/* CycleWeapon 使用带正负方向的 Axis 输入：RollUp = -1，RollDown = +1。 */
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_CycleWeapon;
 
@@ -130,13 +140,18 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
 	TObjectPtr<UInputAction> IA_Dash;
-	
+
 	UPROPERTY(EditAnywhere, Category = "FPS|Input")
     TObjectPtr<UInputAction> IA_Reload;
 
+	/* Functions */
 
-	/*  Functions  */
-	void Input_CycleWeapon();
+	/*
+	 * 只读取本地 Direction 并转发给 Combat->Initiate_CycleWeapon(Direction)。
+	 * Character 不计算库存索引，也不直接执行 Equip / UnEquip；
+	 * 输入值如何传入 GA 由 Combat 的激活链负责。
+	 */
+	void Input_CycleWeapon(const FInputActionValue& Value);
 	void Input_Dash();
 	void Input_Reload();
 	void Input_Aim_Pressed();
@@ -150,6 +165,7 @@ private:
 
 	void DeathTimerFinished();
 
+	/* 仅标记首次武器复制；后续 CycleWeapon 不依赖 FirstReplicated 委托。 */
 	bool bWeaponFirstReplicated;
 	bool bDeadTagListenerRegistered;
 };
