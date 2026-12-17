@@ -300,6 +300,16 @@ void AWeapon::NotifyAmmoChanged()
 
 	if (UCombat* Combat = UCombat::FindCombat(OwningCharacter))
 	{
+		/* 只有当前装备中的武器才能刷新 HUD。
+		 * 背包里未装备的武器也会响应 BeginPlay / OnRep_Ammo / OnRep_CurrentReserveAmmo，
+		 * 如果把它们的值广播到共享的 Combat 委托上，就会把当前武器（如步枪 30/30）
+		 * 的显示覆盖成另一把枪的数据（如手枪 8/8）。
+		 * 换枪时 EquipWeapon() 会主动调用 InitializeWeaponWidgets() 推送新武器数据。 */
+		if (Combat->GetCurrentWeapon() != this)
+		{
+			return;
+		}
+
 		Combat->OnAmmoCounterChanged.Broadcast(
 			GetAmmoCounterDynamicMaterialInstance(),
 			AmmoInMag,
@@ -343,6 +353,24 @@ int32 AWeapon::CommitReload()
 	NotifyAmmoChanged();
 	
 	return AmmoToReload;
+}
+
+bool AWeapon::AddReserveAmmo(int32 Amount)
+{
+	if (!HasAuthority() || Amount <= 0 || !WeaponData)
+	{
+		return false;
+	}
+	
+	const int32 NewAmmo = FMath::Clamp(CurrentReserveAmmo + Amount, 0, MaxReserveAmmo);
+	if (NewAmmo == CurrentReserveAmmo)
+	{
+		return false;
+	}
+	
+	CurrentReserveAmmo = NewAmmo;
+	NotifyAmmoChanged();
+	return true;
 }
 
 // Called when the game starts or when spawned

@@ -31,6 +31,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void AssignToCurrentAbilities(TArray<TSubclassOf<UGA_Base>>& AbilitiesToAssign, TArray<TSubclassOf<UGA_Base>>& TargetAbilities);
 
+	UFUNCTION(BlueprintCallable)
+	bool bCanRecover();
+	
 protected:
 	UFUNCTION(BlueprintCallable)
 	virtual void BeginPlay() override;

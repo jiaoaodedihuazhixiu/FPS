@@ -4,6 +4,7 @@
 #include "AbilitySystem/AttributeSets/BaseAttributeSet.h"
 
 #include "GameplayEffectExtension.h"
+#include "Abilities/Tasks/AbilityTask_WaitAttributeChange.h"
 #include "Net/UnrealNetwork.h"
 #include "Tags/FPSTags.h"
 
@@ -130,6 +131,10 @@ void UBaseAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute,
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
 	UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
 
 	if (Attribute == GetHealthAttribute()
 		&& GetHealth() <= 0.f
@@ -137,10 +142,15 @@ void UBaseAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute,
 	{
 		FGameplayTagContainer DeathAbilityContainer;
 		DeathAbilityContainer.AddTag(FPSTags::Ability_Death);
-
-		if (ASC)
-		{
-			ASC->TryActivateAbilitiesByTag(DeathAbilityContainer);
-		}
+		ASC->TryActivateAbilitiesByTag(DeathAbilityContainer);
+	}
+	
+	if (Attribute == GetStaminaAttribute()
+		&& NewValue < OldValue
+		&& ASC->IsOwnerActorAuthoritative())
+	{
+		FGameplayTagContainer Tags;
+		Tags.AddTag(FPSTags::Ability_Recovering_Stamina);
+		ASC->TryActivateAbilitiesByTag(Tags);
 	}
 }

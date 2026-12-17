@@ -9,7 +9,9 @@
 #include "Character/GASCharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Net/RepLayout.h"
+#include "Player/Prediction/PredictedStaminaComponent.h"
 #include "Tags/FPSTags.h"
 
 UGA_Dash_Base::UGA_Dash_Base()
@@ -80,9 +82,31 @@ void UGA_Dash_Base::ActivateAbility(
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 	
+	/* 本地预测扣耐力前，先通知本地显示预测值。
+	 * 必须放在 CommitAbility 之前：CommitAbility 会立刻改本地 Stamina 属性，
+	 * 属性回调会在“时间线还没激活”时把 PredictedStamina 更新成扣过的值，
+	 * 之后再减一次 Cost 就会重复扣。
+	 * 如果 CommitAbility 失败，下面会 Resync 回去。 */
+	UPredictedStaminaComponent* Predictor = nullptr;
+	if (ActorInfo->IsLocallyControlled() && GetCostGameplayEffect() != nullptr)
+	{
+		if (APlayerController* PC = ActorInfo->PlayerController.Get())
+		{
+			Predictor = PC->FindComponentByClass<UPredictedStaminaComponent>();
+			if (Predictor)
+			{
+				Predictor->NotifyPredictedSpend(
+					FMath::Abs(DashCostStamina), ActivationInfo.GetActivationPredictionKey());
+			}
+		}
+	}
 	
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
+		if (Predictor)
+		{
+			Predictor->ResyncFromAbilitySystem();
+		}
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}

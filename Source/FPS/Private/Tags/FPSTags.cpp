@@ -20,6 +20,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Heal,           "Ability.Heal",             "Heal");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_SpawnBlock,     "Ability.SpawnBlock",       "Spawn block");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Death,		   "Ability.Death",			   "Death");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Recovering_Stamina,		   "Ability.Recovering.Stamina",  "Recover Stamina");
 
 	// ------------------------------------------------------------------ 状态
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Firing,    "State.Firing",    "Owner is currently firing");
@@ -28,6 +29,7 @@ namespace FPSTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Cycling,   "State.Cycling",   "Owner is cycling");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Reloading, "State.Reloading", "Owner is reloading");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Dead,      "State.Dead",      "Owner is dead");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Recovering_Stamina,		   "State.Recovering.Stamina",	"Owner is Recover Stamina");
 
 
 	// ------------------------------------------------------------------ 事件

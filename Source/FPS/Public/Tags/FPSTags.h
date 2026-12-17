@@ -41,6 +41,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Heal);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_SpawnBlock);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Death);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Recovering_Stamina);
 	
 	// ------------------------------------------------------------------ 状态
 	// 用 ActivationOwnedTags 挂到 owner 身上：激活期间存在，能力结束自动摘掉
@@ -50,6 +51,7 @@ namespace FPSTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Cycling);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Recovering_Stamina);
 
 	// ------------------------------------------------------------------ 事件
 	// AnimNotify 里 SendGameplayEventToActor 发，能力里 WaitGameplayEvent 收

@@ -105,6 +105,9 @@ public:
 	FVector ClientViewLocation = FVector::ZeroVector;
 	FVector ClientViewDirection = FVector::ForwardVector;
 	
+	UFUNCTION(BlueprintCallable, Category = "FPS|Ammo")
+	bool AddReserveAmmo(int32 Amount);
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

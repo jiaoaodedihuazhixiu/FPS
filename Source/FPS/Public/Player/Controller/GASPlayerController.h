@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Player/Prediction/PredictedStaminaComponent.h"
 #include "GASPlayerController.generated.h"
 
 struct FInputActionValue;
@@ -22,6 +23,13 @@ public:
 	AGASPlayerController();
 
 	virtual void OnRep_PlayerState() override;
+
+	/** 本地玩家的耐力显示预测值，HUD 通过它读数，不直接绑 ASC 的 Stamina。 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FPS|Prediction")
+	TObjectPtr<UPredictedStaminaComponent> PredictedStaminaComponent;
+
+	UFUNCTION(BlueprintPure, Category = "FPS|Prediction")
+	UPredictedStaminaComponent* GetPredictedStaminaComponent() const { return PredictedStaminaComponent; }
 
 	/**
 	 * PlayerState 就绪事件（ADR-001 步骤 4：补客户端时序）

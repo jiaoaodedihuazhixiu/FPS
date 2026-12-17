@@ -55,6 +55,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FPS|Abilities")
 	TArray<FGameplayAbilitySpecHandle> CurrentWeaponAbilityHandles;
 
+	UFUNCTION(BlueprintCallable, Category = "FPS|Weapon")
 	AWeapon* GetCurrentWeapon() const { return CurrentWeapon; }
 	
 	int32 UpdateWeaponIndex(int32 Direction);

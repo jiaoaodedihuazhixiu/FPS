@@ -49,6 +49,11 @@ void AGASPlayerState::AssignToCurrentAbilities(TArray<TSubclassOf<UGA_Base>>& Ab
 	}
 }
 
+bool AGASPlayerState::bCanRecover()
+{
+	return AttributeSet->GetMaxStamina() > 0.f && AttributeSet->GetStamina() < AttributeSet->GetMaxStamina();
+}
+
 void AGASPlayerState::GrantAbilities()
 {
 	if (!AbilitySystemComponent) { return; }

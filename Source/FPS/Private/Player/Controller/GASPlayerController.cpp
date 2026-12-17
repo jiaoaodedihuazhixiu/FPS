@@ -14,6 +14,9 @@
 AGASPlayerController::AGASPlayerController()
 {
 	bReplicates = true;
+
+	PredictedStaminaComponent = CreateDefaultSubobject<UPredictedStaminaComponent>(
+		TEXT("PredictedStaminaComponent"));
 }
 
 void AGASPlayerController::BeginPlay()
@@ -59,6 +62,14 @@ void AGASPlayerController::NotifyPlayerStateReady()
 	}
 
 	bPlayerStateReadyNotified = true;
+
+	/* HUD 在 OnPlayerStateReady 里创建并绑定，先把预测组件初始化好，
+	 * 保证 HUD 拿到的是合法初始值。 */
+	if (PredictedStaminaComponent)
+	{
+		PredictedStaminaComponent->InitializeFromAbilitySystem();
+	}
+
 	OnPlayerStateReady();
 }
 
