@@ -124,9 +124,7 @@ RecoveryRatePerSecond ← 恢复 GE CDO 的 Stamina AddBase 修饰器 / Period
 
 ### 后续路线
 
-1. **下一版本：清理恢复原型并补全拾取闭环**：移除或关闭 `BP_GASCharacter` / `BP_GASPlayerController` 的恢复原型节点与 `BP_GA_Recovering_Stamina_Test`；完善 `BP_AmmoPickUp` 的复制、服务器权威、数值配置与重生显示；实现场景随机生成与拾取枪械（复用 `UnEquipWeapon()` / `EquipWeapon()`，补充备弹并按 `MaxReserveAmmo` 钳制）；
-2. **规范化武器射线 TargetData**：当前传起点与方向的补丁方式仍会使首发偏移，下一版本规范化为 `WaitTargetData` / 视点同步方案；
-3. **之后**：按 `Docs/Design/Elemental-Shooting-Design.md` 进入元素系统实现（`Element.Type.*`、`UElementComponent`、元素附着与两两反应、`GA_SpawnBlock` 障碍物），保持服务器权威与双端表现一致。
+1. **下一版本：v0.4.0 — 元素系统实现**：FPS 基础战斗框架已经搭好，Health / Stamina / Ammo 属性链路已闭环；下一版本按 `Docs/Design/Elemental-Shooting-Design.md` 进入元素系统实现（`Element.Type.*`、`UElementComponent`、元素附着与两两反应、`GA_SpawnBlock` 障碍物），保持服务器权威与双端表现一致。
 
 历史版本说明见 [CHANGELOG.md](CHANGELOG.md)（索引）与 [Docs/Changelog/](Docs/Changelog/)（逐版本详情）。
 
